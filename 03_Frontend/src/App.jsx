@@ -3,9 +3,15 @@ import axios from "axios";
 import { MapContainer, TileLayer, CircleMarker, Circle, Popup, useMap, useMapEvents } from "react-leaflet";
 
 const API = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8000`;
+const USGS_API = "https://earthquake.usgs.gov/fdsnws/event/1/query";
+const BACKEND_WAIT = 6000; // backend bu müddətdə cavab verməsə, məlumat birbaşa USGS-dən alınır
 const RADII = [10, 25, 50, 100, 250];
 const ZOOM = { 10: 11, 25: 10, 50: 9, 100: 8, 250: 7 };
-const DEFAULT_OPTS = { days: 365, minMag: 2.5, base: "osm", circle: true, legend: true, lang: "az" };
+const WORLD_CENTER = [25, 15];
+const WORLD_ZOOM = 2;
+const AZ_CENTER = [40.2, 47.7];
+const AZ_ZOOM = 7;
+const DEFAULT_OPTS = { days: 365, minMag: 2.5, base: "osm", circle: true, legend: true, lang: "az", source: "world" };
 const DAYS = [1, 7, 30, 365];
 const MAGS = [2.5, 3, 4, 5, 6];
 const BASES = {
@@ -31,8 +37,8 @@ function saveOpts(o) {
 const CONTACT_EMAIL = "mikayilhesenov2007@gmail.com";
 const LINKEDIN_URL = "https://www.linkedin.com/in/mikayil-hasanov-23b1b1385/";
 // Layihə versiyası (Semantic Versioning: MAJOR.MINOR.PATCH). Hər yeniləmədə burada dəyiş.
-const APP_VERSION = "1.4.0";
-const BAKU = [40.4093, 49.8671];
+const APP_VERSION = "1.5.0";
+
 // ---------- Dillər / Languages ----------
 const T = {
   az: {
@@ -40,21 +46,29 @@ const T = {
     placeholder: "Ərazi adı, məs. Baku", placeLabel: "Ərazi adı",
     search: "Axtar", searching: "Axtarılır...", nearMe: "📍 Mənə yaxın", nearMeTitle: "Mövqeyimə yaxın zəlzələlər",
     radiusLabel: "Radius (km)", menuBtn: "☰ Menyu",
-    waking: "Server oyanır, bu 30–60 saniyə çəkə bilər…",
-    loadFail: "Məlumat yüklənmədi. Server oyanır ola bilər — 30–60 saniyədən sonra yenidən cəhd edin.",
+    waking: "Server oyanır… bu vaxt axtarışlar gözləmədən birbaşa USGS-dən yüklənir.",
+    directNote: "Server cavab verməyə gec qaldı — məlumat birbaşa USGS-dən yükləndi.",
+    loadFail: "Məlumat yüklənmədi. İnternet bağlantınızı yoxlayıb yenidən cəhd edin.",
     enterPlace: "Ərazi adı daxil edin.", notFound: (n) => `"${n}" tapılmadı. Başqa ad yoxlayın.`,
     noGeo: "Brauzeriniz geolokasiyanı dəstəkləmir.", geoDenied: "Mövqe icazəsi verilmədi. Ərazi adı ilə axtarın.",
     selectedPoint: "Seçilmiş nöqtə",
-    time: "Vaxt", coords: "Koordinat", depth: "Dərinlik", distance: "Məsafə", away: "uzaqda",
-    listTitle: "Yaxın zəlzələlər", sortLabel: "Sıralama", onlyOnMap: "Yalnız xəritədə görünənlər",
+    time: "Vaxt", coords: "Koordinat", depth: "Dərinlik", distance: "Məsafə", away: "uzaqda", dataSource: "Mənbə",
+    listTitle: "Yaxın zəlzələlər", worldTitle: "Dünya üzrə son zəlzələlər (M4.5+)", azTitle: "Azərbaycan zəlzələləri",
+    sortLabel: "Sıralama", onlyOnMap: "Yalnız xəritədə görünənlər",
     sorts: { time: "Ən yeni", mag: "Ən güclü", dist: "Ən yaxın" },
     legendDepthAria: "Rəng dərinliyi göstərir", legendDepth: "Rəng = dərinlik (km):",
     legendSizeAria: "Ölçü magnitude göstərir", legendSize: "Ölçü = magnitude:",
-    hintStart: "Ərazi adı yazıb Axtar düyməsinə basın və ya “Mənə yaxın” seçin.",
+    hintWorld: "Dünya üzrə son güclü zəlzələlər göstərilir. Yaxın zəlzələlər üçün ərazi adı yazın və ya “Mənə yaxın” seçin.",
+    hintAz: "Azərbaycan məlumat bazası göstərilir. Ərazi seçib radiusa görə süzə bilərsiniz.",
     noResults: (r) => `Bu ərazidə ${r} km radiusda zəlzələ tapılmadı.`,
+    azEmpty: "Azərbaycan məlumat bazası hələ boşdur. Məlumatlar tezliklə əlavə olunacaq.",
+    azNoResults: (r) => `Bu ərazidə ${r} km radiusda Azərbaycan məlumatı yoxdur.`,
     noneVisible: "Xəritənin görünən hissəsində zəlzələ yoxdur.",
     agoMin: "dəq əvvəl", agoHour: "saat əvvəl", agoDay: "gün əvvəl",
     menu: "Menyu", close: "Bağla", options: "Seçimlər",
+    source: "Məlumat", srcWorld: "Dünya (USGS)", srcAz: "Yalnız Azərbaycan",
+    worldNote: "USGS-dən real məlumat. Dünya üzrə son güclü zəlzələlər göstərilir; yaxın zəlzələlər üçün ərazi axtarın.",
+    azNote: "Azərbaycan ərazisi üçün öz məlumat bazamız. Bu rejimdə zaman və magnitude süzgəcləri tətbiq olunmur.",
     language: "Dil",
     period: "Zaman dövrü", days: { 1: "Son 24 saat", 7: "Son 7 gün", 30: "Son 30 gün", 365: "Son 1 il" },
     minMag: "Minimum magnitude", mapType: "Xəritə növü",
@@ -72,21 +86,29 @@ const T = {
     placeholder: "Place name, e.g. Baku", placeLabel: "Place name",
     search: "Search", searching: "Searching...", nearMe: "📍 Near me", nearMeTitle: "Earthquakes near my location",
     radiusLabel: "Radius (km)", menuBtn: "☰ Menu",
-    waking: "The server is waking up, this can take 30–60 seconds…",
-    loadFail: "Could not load data. The server may still be waking up — please try again in 30–60 seconds.",
+    waking: "The server is waking up… meanwhile searches load straight from USGS without waiting.",
+    directNote: "The server was slow to respond — data was loaded directly from USGS.",
+    loadFail: "Could not load data. Please check your connection and try again.",
     enterPlace: "Please enter a place name.", notFound: (n) => `"${n}" was not found. Try another name.`,
     noGeo: "Your browser does not support geolocation.", geoDenied: "Location permission was denied. Search by place name instead.",
     selectedPoint: "Selected point",
-    time: "Time", coords: "Coordinates", depth: "Depth", distance: "Distance", away: "away",
-    listTitle: "Nearby earthquakes", sortLabel: "Sort by", onlyOnMap: "Only those visible on the map",
+    time: "Time", coords: "Coordinates", depth: "Depth", distance: "Distance", away: "away", dataSource: "Source",
+    listTitle: "Nearby earthquakes", worldTitle: "Latest earthquakes worldwide (M4.5+)", azTitle: "Azerbaijan earthquakes",
+    sortLabel: "Sort by", onlyOnMap: "Only those visible on the map",
     sorts: { time: "Newest", mag: "Strongest", dist: "Nearest" },
     legendDepthAria: "Color shows depth", legendDepth: "Color = depth (km):",
     legendSizeAria: "Size shows magnitude", legendSize: "Size = magnitude:",
-    hintStart: "Type a place name and press Search, or choose “Near me”.",
+    hintWorld: "Showing the latest strong earthquakes worldwide. Type a place name or choose “Near me” to see nearby events.",
+    hintAz: "Showing the Azerbaijan dataset. Pick a place to filter by radius.",
     noResults: (r) => `No earthquakes found within ${r} km of this location.`,
+    azEmpty: "The Azerbaijan dataset is empty for now. Data will be added soon.",
+    azNoResults: (r) => `No Azerbaijan data within ${r} km of this location.`,
     noneVisible: "No earthquakes in the visible part of the map.",
     agoMin: "min ago", agoHour: "h ago", agoDay: "d ago",
     menu: "Menu", close: "Close", options: "Options",
+    source: "Data", srcWorld: "World (USGS)", srcAz: "Azerbaijan only",
+    worldNote: "Live data from USGS. Shows the latest strong earthquakes worldwide; search a place for nearby events.",
+    azNote: "Our own dataset for Azerbaijan. Time and magnitude filters do not apply in this mode.",
     language: "Language",
     period: "Time period", days: { 1: "Last 24 hours", 7: "Last 7 days", 30: "Last 30 days", 365: "Last year" },
     minMag: "Minimum magnitude", mapType: "Map type",
@@ -114,25 +136,113 @@ const DEPTHS = [
 const depthColor = (d) => (DEPTHS.find((x) => (d ?? 0) < x.max) || DEPTHS[DEPTHS.length - 1]).color;
 const markerSize = (m) => Math.max(4, Math.pow(m || 0, 1.6)); // M3≈6, M5≈13, M7≈22
 const SIZE_SAMPLES = [3, 5, 7];
-const fmtDate = (iso, lang) => new Date(iso).toLocaleString(lang === "en" ? "en-GB" : "az-AZ");
+function fmtDate(iso, lang) {
+  const d = new Date(iso);
+  return isNaN(d) ? "—" : d.toLocaleString(lang === "en" ? "en-GB" : "az-AZ");
+}
 const fmtDepth = (d) => (d == null ? "?" : Number(d).toFixed(1).replace(/\.0$/, ""));
 const usgsLink = (id) => `https://earthquake.usgs.gov/earthquakes/eventpage/${id}`;
 const fmtCoord = (lat, lon) => `${Math.abs(lat).toFixed(3)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon).toFixed(3)}°${lon >= 0 ? "E" : "W"}`;
 function ago(iso, t) {
-  const min = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  const ms = Date.now() - new Date(iso);
+  if (isNaN(ms)) return "";
+  const min = Math.max(0, Math.round(ms / 60000));
   if (min < 60) return `${min} ${t.agoMin}`;
   if (min < 1440) return `${Math.round(min / 60)} ${t.agoHour}`;
   return `${Math.round(min / 1440)} ${t.agoDay}`;
 }
+const timeOf = (q) => +new Date(q.time) || 0;
 const SORTS = {
-  time: { fn: (a, b) => new Date(b.time) - new Date(a.time) },
+  time: { fn: (a, b) => timeOf(b) - timeOf(a) },
   mag: { fn: (a, b) => (b.magnitude ?? -1) - (a.magnitude ?? -1) },
   dist: { fn: (a, b) => (a.distance_km ?? 0) - (b.distance_km ?? 0) },
 };
 
+// ---------- Məlumat yükləmə / Data loading ----------
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371.0088, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+const round1 = (x) => Math.round(x * 10) / 10;
+const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
+
+// USGS GeoJSON -> backend ilə eyni format
+function parseUsgs(json, p) {
+  return (json.features || [])
+    .filter((f) => f.properties && f.properties.mag != null && f.geometry)
+    .map((f) => {
+      const [lon, lat, depth] = f.geometry.coordinates;
+      const q = {
+        id: f.id,
+        magnitude: f.properties.mag,
+        latitude: lat,
+        longitude: lon,
+        depth: depth ?? 0,
+        place: f.properties.place || "—",
+        time: new Date(f.properties.time).toISOString(),
+      };
+      if (p) q.distance_km = round1(haversine(p.lat, p.lon, lat, lon));
+      return q;
+    });
+}
+async function usgsQuery(params, p) {
+  const res = await axios.get(USGS_API, {
+    params: { format: "geojson", orderby: "time", limit: 500, ...params },
+    timeout: 20000,
+  });
+  return parseUsgs(res.data, p);
+}
+// Dünya: son güclü zəlzələlər (backend-siz, dərhal)
+function loadGlobal(o) {
+  return usgsQuery({ starttime: daysAgo(Math.min(o.days, 30)), minmagnitude: Math.max(o.minMag, 4.5) }, null);
+}
+// Ərazi: əvvəl backend (Neon-da saxlanır), gec cavab verərsə birbaşa USGS
+async function loadNearby(p, r, o) {
+  try {
+    const res = await axios.get(`${API}/earthquakes/nearby`, {
+      params: { lat: p.lat, lon: p.lon, radius_km: r, days: o.days, min_magnitude: o.minMag },
+      timeout: BACKEND_WAIT,
+    });
+    return { list: res.data, direct: false };
+  } catch {
+    const list = await usgsQuery(
+      { latitude: p.lat, longitude: p.lon, maxradiuskm: r, starttime: daysAgo(o.days), minmagnitude: o.minMag },
+      p
+    );
+    return { list, direct: true };
+  }
+}
+// Azərbaycan: öz məlumatımız (public/data/azerbaijan.json)
+async function loadAzerbaijan(p, r) {
+  const res = await axios.get(`${import.meta.env.BASE_URL}data/azerbaijan.json`, { timeout: 15000 });
+  const raw = Array.isArray(res.data) ? res.data : [];
+  const all = raw
+    .filter((q) => q && Number.isFinite(+q.magnitude) && Number.isFinite(+q.latitude) && Number.isFinite(+q.longitude))
+    .map((q, i) => ({
+      id: String(q.id ?? `az-${i}`),
+      magnitude: +q.magnitude,
+      latitude: +q.latitude,
+      longitude: +q.longitude,
+      depth: q.depth == null ? null : +q.depth,
+      time: q.time ?? null,
+      place: q.place || "Azerbaijan",
+      source: q.source ?? null,
+      url: q.url ?? null,
+      custom: true,
+    }));
+  const list = p
+    ? all
+        .map((q) => ({ ...q, distance_km: round1(haversine(p.lat, p.lon, q.latitude, q.longitude)) }))
+        .filter((q) => q.distance_km <= r)
+    : all;
+  return { list, total: all.length };
+}
+
 function Recenter({ lat, lon, zoom, focusKey }) {
   const map = useMap();
-  // Yalnız yeni axtarış və ya radius dəyişəndə işləyir; istifadəçinin sürüşdürməsi/zoom-u bunu tetikləmir
+  // Yalnız yeni axtarış, radius və ya mənbə dəyişəndə işləyir; istifadəçinin sürüşdürməsi/zoom-u bunu tetikləmir
   useEffect(() => {
     map.setView([lat, lon], zoom);
   }, [lat, lon, zoom, focusKey, map]);
@@ -153,7 +263,9 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [waking, setWaking] = useState(false);
   const [error, setError] = useState("");
-  const [searched, setSearched] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [direct, setDirect] = useState(false);
+  const [azTotal, setAzTotal] = useState(null);
   const [sort, setSort] = useState("time");
   const [onlyOnMap, setOnlyOnMap] = useState(false);
   const [bounds, setBounds] = useState(null);
@@ -165,7 +277,7 @@ export default function App() {
   const [map, setMap] = useState(null);
   const markers = useRef({});
 
-  // Render serverini əvvəlcədən oyat; 3 saniyədən çox çəksə istifadəçiyə bildir
+  // Render serverini arxa planda oyat. İstifadəçi gözləmir: dünya xəritəsi və axtarışlar birbaşa USGS-dən gəlir.
   useEffect(() => {
     let done = false;
     const timer = setTimeout(() => !done && setWaking(true), 3000);
@@ -192,17 +304,27 @@ export default function App() {
     }
   }
 
-  async function fetchQuakes(lat, lon, r, o = opts) {
-    const res = await axios.get(`${API}/earthquakes/nearby`, {
-      params: { lat, lon, radius_km: r, days: o.days, min_magnitude: o.minMag },
-      timeout: TIMEOUT,
-    });
-    setPoint({ lat, lon });
-    setQuakes(res.data);
+  // Bütün mənbələr üçün vahid yükləmə
+  async function load(p, r, o) {
+    let list;
+    let isDirect = false;
+    let total = null;
+    if (o.source === "az") ({ list, total } = await loadAzerbaijan(p, r));
+    else if (p) ({ list, direct: isDirect } = await loadNearby(p, r, o));
+    else list = await loadGlobal(o);
+    setPoint(p);
+    setQuakes(list);
+    setDirect(isDirect);
+    setAzTotal(total);
     setSelectedId(null);
     setFocusKey((k) => k + 1);
-    setSearched(true);
+    setLoaded(true);
   }
+
+  // Açılışda dərhal dünya üzrə son zəlzələləri göstər
+  useEffect(() => {
+    run(() => load(null, radius, opts));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function search() {
     const name = query.trim();
@@ -215,12 +337,11 @@ export default function App() {
         params: { q: name, format: "json", limit: 1 },
       });
       if (!geo.data.length) {
-        setQuakes([]);
         const err = new Error("not found");
         err.userMessage = t.notFound(name);
         throw err;
       }
-      await fetchQuakes(parseFloat(geo.data[0].lat), parseFloat(geo.data[0].lon), radius);
+      await load({ lat: parseFloat(geo.data[0].lat), lon: parseFloat(geo.data[0].lon) }, radius, opts);
     });
   }
 
@@ -232,7 +353,7 @@ export default function App() {
     setLoading(true);
     setError("");
     navigator.geolocation.getCurrentPosition(
-      (pos) => run(() => fetchQuakes(pos.coords.latitude, pos.coords.longitude, radius)),
+      (pos) => run(() => load({ lat: pos.coords.latitude, lon: pos.coords.longitude }, radius, opts)),
       () => {
         setLoading(false);
         setError(t.geoDenied);
@@ -243,15 +364,18 @@ export default function App() {
 
   function changeRadius(r) {
     setRadius(r);
-    if (point) run(() => fetchQuakes(point.lat, point.lon, r));
+    if (point) run(() => load(point, r, opts));
   }
 
   function changeOpt(patch) {
     const next = { ...opts, ...patch };
     setOpts(next);
     saveOpts(next);
-    // Dövr və minimum magnitude məlumatı dəyişir -> yenidən yüklə
-    if (point && ("days" in patch || "minMag" in patch)) run(() => fetchQuakes(point.lat, point.lon, radius, next));
+    if ("source" in patch && patch.source !== opts.source) {
+      run(() => load(null, radius, next)); // mənbə dəyişəndə təzədən başla
+    } else if ("days" in patch || "minMag" in patch) {
+      run(() => load(point, radius, next));
+    }
   }
 
   useEffect(() => {
@@ -265,10 +389,11 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  const effSort = sort === "dist" && !point ? "time" : sort;
   const visible = useMemo(() => {
     const list = onlyOnMap && bounds ? quakes.filter((q) => bounds.contains([q.latitude, q.longitude])) : quakes;
-    return [...list].sort(SORTS[sort].fn);
-  }, [quakes, sort, onlyOnMap, bounds]);
+    return [...list].sort(SORTS[effSort].fn);
+  }, [quakes, effSort, onlyOnMap, bounds]);
 
   function selectQuake(q) {
     setSelectedId(q.id);
@@ -278,7 +403,26 @@ export default function App() {
     }
   }
 
-  const center = point ? [point.lat, point.lon] : BAKU;
+  const isAz = opts.source === "az";
+  const center = point ? [point.lat, point.lon] : isAz ? AZ_CENTER : WORLD_CENTER;
+  const zoom = point ? ZOOM[radius] : isAz ? AZ_ZOOM : WORLD_ZOOM;
+  const listTitle = isAz ? t.azTitle : point ? t.listTitle : t.worldTitle;
+
+  function popupTitle(q) {
+    const head = (
+      <>
+        <b>M {q.magnitude ?? "?"}</b> — {q.place}
+      </>
+    );
+    const href = q.custom ? q.url : usgsLink(q.id);
+    return href ? (
+      <a href={href} target="_blank" rel="noreferrer">
+        {head}
+      </a>
+    ) : (
+      <span>{head}</span>
+    );
+  }
 
   return (
     <div className="app">
@@ -315,9 +459,9 @@ export default function App() {
       {error && <p className="error">{error}</p>}
 
       <main className="content">
-        <MapContainer center={center} zoom={ZOOM[radius]} className="map" ref={setMap}>
+        <MapContainer center={center} zoom={zoom} minZoom={2} className="map" ref={setMap}>
           <BoundsTracker onBounds={setBounds} />
-          <Recenter lat={center[0]} lon={center[1]} zoom={ZOOM[radius]} focusKey={focusKey} />
+          <Recenter lat={center[0]} lon={center[1]} zoom={zoom} focusKey={focusKey} />
           <TileLayer key={opts.base} url={BASES[opts.base].url} attribution={BASES[opts.base].attr} maxZoom={BASES[opts.base].maxZoom} />
           {point && (
             <>
@@ -344,15 +488,14 @@ export default function App() {
               eventHandlers={{ click: () => setSelectedId(q.id) }}
             >
               <Popup>
-                <a href={usgsLink(q.id)} target="_blank" rel="noreferrer">
-                  <b>M {q.magnitude ?? "?"}</b> — {q.place}
-                </a>
+                {popupTitle(q)}
                 <table className="popup">
                   <tbody>
                     <tr><th>{t.time}</th><td>{fmtDate(q.time, opts.lang)}</td></tr>
                     <tr><th>{t.coords}</th><td>{fmtCoord(q.latitude, q.longitude)}</td></tr>
                     <tr><th>{t.depth}</th><td>{fmtDepth(q.depth)} km</td></tr>
-                    <tr><th>{t.distance}</th><td>{q.distance_km} km</td></tr>
+                    {q.distance_km != null && <tr><th>{t.distance}</th><td>{q.distance_km} km</td></tr>}
+                    {q.source && <tr><th>{t.dataSource}</th><td>{q.source}</td></tr>}
                   </tbody>
                 </table>
               </Popup>
@@ -362,15 +505,15 @@ export default function App() {
 
         <aside className="list">
           <h2>
-            {t.listTitle} ({visible.length}
+            {listTitle} ({visible.length}
             {visible.length !== quakes.length ? ` / ${quakes.length}` : ""})
           </h2>
           <div className="listtools">
             <label>
               {t.sortLabel}
-              <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                {Object.entries(SORTS).map(([k, v]) => (
-                  <option key={k} value={k}>{t.sorts[k]}</option>
+              <select value={effSort} onChange={(e) => setSort(e.target.value)}>
+                {Object.keys(SORTS).map((k) => (
+                  <option key={k} value={k} disabled={k === "dist" && !point}>{t.sorts[k]}</option>
                 ))}
               </select>
             </label>
@@ -397,9 +540,14 @@ export default function App() {
             ))}
           </div>
           </>)}
-          {!searched && <p className="hint">{t.hintStart}</p>}
-          {searched && quakes.length === 0 && <p className="hint">{t.noResults(radius)}</p>}
-          {searched && quakes.length > 0 && visible.length === 0 && <p className="hint">{t.noneVisible}</p>}
+          {direct && <p className="hint">{t.directNote}</p>}
+          {!point && <p className="hint">{isAz ? t.hintAz : t.hintWorld}</p>}
+          {loaded && quakes.length === 0 && (
+            isAz
+              ? <p className="hint">{azTotal === 0 ? t.azEmpty : t.azNoResults(radius)}</p>
+              : point && <p className="hint">{t.noResults(radius)}</p>
+          )}
+          {loaded && quakes.length > 0 && visible.length === 0 && <p className="hint">{t.noneVisible}</p>}
           <ul>
             {visible.map((q) => (
               <li key={q.id} className={q.id === selectedId ? "sel" : ""}>
@@ -414,7 +562,7 @@ export default function App() {
                       {ago(q.time, t)} · {fmtDate(q.time, opts.lang)}
                     </div>
                     <div className="meta">
-                      {t.depth}: {fmtDepth(q.depth)} km · {q.distance_km} km {t.away}
+                      {t.depth}: {fmtDepth(q.depth)} km{q.distance_km != null ? ` · ${q.distance_km} km ${t.away}` : ""}
                     </div>
                   </div>
                 </button>
@@ -431,6 +579,17 @@ export default function App() {
               <button onClick={() => setMenuOpen(false)} aria-label={t.close} autoFocus>✕</button>
             </div>
 
+            <h3>{t.source}</h3>
+            <div className="seg" role="group" aria-label={t.source}>
+              <button className={!isAz ? "active" : ""} onClick={() => changeOpt({ source: "world" })} disabled={loading}>
+                🌍 {t.srcWorld}
+              </button>
+              <button className={isAz ? "active" : ""} onClick={() => changeOpt({ source: "az" })} disabled={loading}>
+                🇦🇿 {t.srcAz}
+              </button>
+            </div>
+            <p className="hintp">{isAz ? t.azNote : t.worldNote}</p>
+
             <h3>{t.options}</h3>
             <label className="opt">
               {t.language}
@@ -441,13 +600,13 @@ export default function App() {
             </label>
             <label className="opt">
               {t.period}
-              <select value={opts.days} onChange={(e) => changeOpt({ days: Number(e.target.value) })}>
+              <select value={opts.days} disabled={isAz} onChange={(e) => changeOpt({ days: Number(e.target.value) })}>
                 {DAYS.map((d) => <option key={d} value={d}>{t.days[d]}</option>)}
               </select>
             </label>
             <label className="opt">
               {t.minMag}
-              <select value={opts.minMag} onChange={(e) => changeOpt({ minMag: Number(e.target.value) })}>
+              <select value={opts.minMag} disabled={isAz} onChange={(e) => changeOpt({ minMag: Number(e.target.value) })}>
                 {MAGS.map((m) => <option key={m} value={m}>{m}+</option>)}
               </select>
             </label>
@@ -465,7 +624,7 @@ export default function App() {
               <input type="checkbox" checked={opts.legend} onChange={(e) => changeOpt({ legend: e.target.checked })} />
               {t.showLegend}
             </label>
-            <button className="reset" onClick={() => changeOpt({ ...DEFAULT_OPTS, lang: opts.lang })}>{t.reset}</button>
+            <button className="reset" onClick={() => changeOpt({ ...DEFAULT_OPTS, lang: opts.lang, source: opts.source })}>{t.reset}</button>
 
             <h3>{t.about}</h3>
             <p className="aboutp">
