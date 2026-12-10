@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { MapContainer, TileLayer, CircleMarker, Circle, Popup, useMap, useMapEvents } from "react-leaflet";
 
-const API = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8000`;
 const USGS_API = "https://earthquake.usgs.gov/fdsnws/event/1/query";
-const BACKEND_WAIT = 6000; // backend bu müddətdə cavab verməsə, məlumat birbaşa USGS-dən alınır
+const DATA_URL = `${import.meta.env.BASE_URL}data/quakes/`; // GitHub Actions hər gün yeniləyir (tools/update_quakes.py)
+const LIVE_FEED = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson"; // son 7 gün, canlı
+const MAX_SHOWN = 3000; // xəritədə eyni anda ən çox bu qədər zəlzələ
 const RADII = [10, 25, 50, 100, 250];
 const ZOOM = { 10: 11, 25: 10, 50: 9, 100: 8, 250: 7 };
 const WORLD_CENTER = [25, 15];
@@ -37,7 +38,7 @@ function saveOpts(o) {
 const CONTACT_EMAIL = "mikayilhesenov2007@gmail.com";
 const LINKEDIN_URL = "https://www.linkedin.com/in/mikayil-hasanov-23b1b1385/";
 // Layihə versiyası (Semantic Versioning: MAJOR.MINOR.PATCH). Hər yeniləmədə burada dəyiş.
-const APP_VERSION = "1.5.0";
+const APP_VERSION = "2.0.0";
 
 // ---------- Dillər / Languages ----------
 const T = {
@@ -46,8 +47,9 @@ const T = {
     placeholder: "Ərazi adı, məs. Baku", placeLabel: "Ərazi adı",
     search: "Axtar", searching: "Axtarılır...", nearMe: "📍 Mənə yaxın", nearMeTitle: "Mövqeyimə yaxın zəlzələlər",
     radiusLabel: "Radius (km)", menuBtn: "☰ Menyu",
-    waking: "Server oyanır… bu vaxt axtarışlar gözləmədən birbaşa USGS-dən yüklənir.",
-    directNote: "Server cavab verməyə gec qaldı — məlumat birbaşa USGS-dən yükləndi.",
+    directNote: "Saxlanmış məlumat bazası əlçatan deyil — məlumat birbaşa USGS-dən yükləndi.",
+    dbInfo: (n, d) => `Saxlanmış baza: ${n.toLocaleString("az-AZ")} zəlzələ · yenilənib ${d}`,
+    capNote: (shown, total) => `Ən güclü ${shown} zəlzələ göstərilir (cəmi ${total}). Radiusu kiçildin.`,
     loadFail: "Məlumat yüklənmədi. İnternet bağlantınızı yoxlayıb yenidən cəhd edin.",
     enterPlace: "Ərazi adı daxil edin.", notFound: (n) => `"${n}" tapılmadı. Başqa ad yoxlayın.`,
     noGeo: "Brauzeriniz geolokasiyanı dəstəkləmir.", geoDenied: "Mövqe icazəsi verilmədi. Ərazi adı ilə axtarın.",
@@ -67,7 +69,7 @@ const T = {
     agoMin: "dəq əvvəl", agoHour: "saat əvvəl", agoDay: "gün əvvəl",
     menu: "Menyu", close: "Bağla", options: "Seçimlər",
     source: "Məlumat", srcWorld: "Dünya (USGS)", srcAz: "Yalnız Azərbaycan",
-    worldNote: "USGS-dən real məlumat. Dünya üzrə son güclü zəlzələlər göstərilir; yaxın zəlzələlər üçün ərazi axtarın.",
+    worldNote: "Məlumat USGS-dən götürülüb özümüzdə saxlanılır və hər gün yenilənir; son 7 gün canlı əlavə olunur. Dünya üzrə son güclü zəlzələlər göstərilir; yaxın zəlzələlər üçün ərazi axtarın.",
     azNote: "Azərbaycan ərazisi üçün öz məlumat bazamız. Bu rejimdə zaman və magnitude süzgəcləri tətbiq olunmur.",
     language: "Dil",
     period: "Zaman dövrü", days: { 1: "Son 24 saat", 7: "Son 7 gün", 30: "Son 30 gün", 365: "Son 1 il" },
@@ -86,8 +88,9 @@ const T = {
     placeholder: "Place name, e.g. Baku", placeLabel: "Place name",
     search: "Search", searching: "Searching...", nearMe: "📍 Near me", nearMeTitle: "Earthquakes near my location",
     radiusLabel: "Radius (km)", menuBtn: "☰ Menu",
-    waking: "The server is waking up… meanwhile searches load straight from USGS without waiting.",
-    directNote: "The server was slow to respond — data was loaded directly from USGS.",
+    directNote: "The stored dataset is unavailable — data was loaded directly from USGS.",
+    dbInfo: (n, d) => `Stored dataset: ${n.toLocaleString("en-GB")} earthquakes · updated ${d}`,
+    capNote: (shown, total) => `Showing the ${shown} strongest earthquakes (${total} in total). Reduce the radius.`,
     loadFail: "Could not load data. Please check your connection and try again.",
     enterPlace: "Please enter a place name.", notFound: (n) => `"${n}" was not found. Try another name.`,
     noGeo: "Your browser does not support geolocation.", geoDenied: "Location permission was denied. Search by place name instead.",
@@ -107,7 +110,7 @@ const T = {
     agoMin: "min ago", agoHour: "h ago", agoDay: "d ago",
     menu: "Menu", close: "Close", options: "Options",
     source: "Data", srcWorld: "World (USGS)", srcAz: "Azerbaijan only",
-    worldNote: "Live data from USGS. Shows the latest strong earthquakes worldwide; search a place for nearby events.",
+    worldNote: "Data from USGS is stored on our side and updated daily; the last 7 days are added live. Shows the latest strong earthquakes worldwide; search a place for nearby events.",
     azNote: "Our own dataset for Azerbaijan. Time and magnitude filters do not apply in this mode.",
     language: "Language",
     period: "Time period", days: { 1: "Last 24 hours", 7: "Last 7 days", 30: "Last 30 days", 365: "Last year" },
@@ -122,8 +125,6 @@ const T = {
     version: "Version",
   },
 };
-
-const TIMEOUT = 90000; // Render pulsuz planında oyanma 30-60 san çəkə bilər
 
 // Rəng = dərinlik (dərin → tünd), ölçü = magnitude
 const DEPTHS = [
@@ -168,7 +169,7 @@ function haversine(lat1, lon1, lat2, lon2) {
 const round1 = (x) => Math.round(x * 10) / 10;
 const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
 
-// USGS GeoJSON -> backend ilə eyni format
+// USGS GeoJSON -> tətbiqin formatı
 function parseUsgs(json, p) {
   return (json.features || [])
     .filter((f) => f.properties && f.properties.mag != null && f.geometry)
@@ -181,6 +182,7 @@ function parseUsgs(json, p) {
         longitude: lon,
         depth: depth ?? 0,
         place: f.properties.place || "—",
+        ts: f.properties.time,
         time: new Date(f.properties.time).toISOString(),
       };
       if (p) q.distance_km = round1(haversine(p.lat, p.lon, lat, lon));
@@ -194,25 +196,112 @@ async function usgsQuery(params, p) {
   });
   return parseUsgs(res.data, p);
 }
-// Dünya: son güclü zəlzələlər (backend-siz, dərhal)
-function loadGlobal(o) {
+
+// --- Saxlanmış baza: aylıq fayllar (public/data/quakes/YYYY-MM.json) + manifest.json ---
+// Sətir formatı: [id, vaxt(saniyə), enlik, uzunluq, dərinlik, magnitude, yer]
+const store = { manifest: undefined, pending: new Map(), byId: new Map(), arr: null, livePromise: null };
+const getAll = () => (store.arr ||= Array.from(store.byId.values()));
+
+function putRows(rows) {
+  for (const a of rows) {
+    store.byId.set(a[0], {
+      id: a[0], ts: a[1] * 1000, time: new Date(a[1] * 1000).toISOString(),
+      latitude: a[2], longitude: a[3], depth: a[4], magnitude: a[5], place: a[6] || "—",
+    });
+  }
+  store.arr = null;
+}
+function monthKeys(days) {
+  const keys = [];
+  const end = new Date();
+  const start = new Date(Date.now() - days * 864e5);
+  let y = start.getUTCFullYear(), m = start.getUTCMonth();
+  while (y < end.getUTCFullYear() || (y === end.getUTCFullYear() && m <= end.getUTCMonth())) {
+    keys.push(`${y}-${String(m + 1).padStart(2, "0")}`);
+    if (++m > 11) { m = 0; y++; }
+  }
+  return keys;
+}
+function loadMonth(key, file) {
+  if (!store.pending.has(key)) {
+    const p = axios.get(DATA_URL + file, { timeout: 30000 }).then((res) => {
+      if (!Array.isArray(res.data)) throw new Error("bad month file");
+      putRows(res.data);
+    });
+    p.catch(() => store.pending.delete(key)); // xəta olsa sonra yenidən cəhd edilsin
+    store.pending.set(key, p);
+  }
+  return store.pending.get(key);
+}
+// Lazım olan ayları yüklə. Baza yoxdursa (hələ yaradılmayıb) false qaytarır.
+async function ensureData(days) {
+  try {
+    if (store.manifest === undefined) {
+      const res = await axios.get(DATA_URL + "manifest.json", { timeout: 15000 });
+      store.manifest = res.data && typeof res.data === "object" && res.data.months ? res.data : null;
+    }
+  } catch {
+    return false; // müvəqqəti xəta: növbəti dəfə yenidən yoxlanacaq
+  }
+  const man = store.manifest;
+  if (!man) return false;
+  try {
+    await Promise.all(monthKeys(days).filter((k) => man.months[k]).map((k) => loadMonth(k, man.months[k].file)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+// Son 7 gün USGS-in canlı siyahısından: baza ilə arasındakı boşluğu doldurur
+function startLive() {
+  if (!store.livePromise) {
+    store.livePromise = axios
+      .get(LIVE_FEED, { timeout: 8000 })
+      .then((res) => {
+        for (const q of parseUsgs(res.data, null)) store.byId.set(q.id, q);
+        store.arr = null;
+      })
+      .catch(() => {});
+  }
+  return store.livePromise;
+}
+const liveReady = () => Promise.race([startLive(), new Promise((r) => setTimeout(r, 2500))]);
+
+// Axtarış tamamilə brauzerdə gedir -> şəbəkə gözləməsi yoxdur
+function queryLocal(p, r, o) {
+  const all = getAll();
+  if (!p) {
+    const since = Date.now() - Math.min(o.days, 30) * 864e5;
+    const list = all.filter((q) => q.ts >= since && q.magnitude >= Math.max(o.minMag, 4.5));
+    list.sort((a, b) => b.ts - a.ts);
+    return { list: list.slice(0, 500), truncated: null };
+  }
+  const since = Date.now() - o.days * 864e5;
+  const dlat = r / 111;
+  const dlon = r / (111 * Math.max(Math.cos((p.lat * Math.PI) / 180), 0.01));
+  const wrap = p.lon - dlon < -180 || p.lon + dlon > 180; // tarix xətti yaxınlığı
+  let list = [];
+  for (const q of all) {
+    if (q.ts < since || q.magnitude < o.minMag) continue;
+    if (Math.abs(q.latitude - p.lat) > dlat) continue;
+    if (!wrap && Math.abs(q.longitude - p.lon) > dlon) continue;
+    const d = haversine(p.lat, p.lon, q.latitude, q.longitude);
+    if (d <= r) list.push({ ...q, distance_km: round1(d) });
+  }
+  let truncated = null;
+  if (list.length > MAX_SHOWN) {
+    truncated = { shown: MAX_SHOWN, total: list.length };
+    list.sort((a, b) => b.magnitude - a.magnitude);
+    list = list.slice(0, MAX_SHOWN);
+  }
+  return { list, truncated };
+}
+// Ehtiyat yol: baza hələ yoxdursa birbaşa USGS
+function loadGlobalDirect(o) {
   return usgsQuery({ starttime: daysAgo(Math.min(o.days, 30)), minmagnitude: Math.max(o.minMag, 4.5) }, null);
 }
-// Ərazi: əvvəl backend (Neon-da saxlanır), gec cavab verərsə birbaşa USGS
-async function loadNearby(p, r, o) {
-  try {
-    const res = await axios.get(`${API}/earthquakes/nearby`, {
-      params: { lat: p.lat, lon: p.lon, radius_km: r, days: o.days, min_magnitude: o.minMag },
-      timeout: BACKEND_WAIT,
-    });
-    return { list: res.data, direct: false };
-  } catch {
-    const list = await usgsQuery(
-      { latitude: p.lat, longitude: p.lon, maxradiuskm: r, starttime: daysAgo(o.days), minmagnitude: o.minMag },
-      p
-    );
-    return { list, direct: true };
-  }
+function loadNearbyDirect(p, r, o) {
+  return usgsQuery({ latitude: p.lat, longitude: p.lon, maxradiuskm: r, starttime: daysAgo(o.days), minmagnitude: o.minMag }, p);
 }
 // Azərbaycan: öz məlumatımız (public/data/azerbaijan.json)
 async function loadAzerbaijan(p, r) {
@@ -261,11 +350,12 @@ export default function App() {
   const [radius, setRadius] = useState(100);
   const [quakes, setQuakes] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [waking, setWaking] = useState(false);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [direct, setDirect] = useState(false);
   const [azTotal, setAzTotal] = useState(null);
+  const [dbMeta, setDbMeta] = useState(null);
+  const [truncated, setTruncated] = useState(null);
   const [sort, setSort] = useState("time");
   const [onlyOnMap, setOnlyOnMap] = useState(false);
   const [bounds, setBounds] = useState(null);
@@ -276,21 +366,6 @@ export default function App() {
   const t = T[opts.lang] || T.az;
   const [map, setMap] = useState(null);
   const markers = useRef({});
-
-  // Render serverini arxa planda oyat. İstifadəçi gözləmir: dünya xəritəsi və axtarışlar birbaşa USGS-dən gəlir.
-  useEffect(() => {
-    let done = false;
-    const timer = setTimeout(() => !done && setWaking(true), 3000);
-    axios
-      .get(`${API}/health`, { timeout: TIMEOUT })
-      .catch(() => {})
-      .finally(() => {
-        done = true;
-        clearTimeout(timer);
-        setWaking(false);
-      });
-    return () => clearTimeout(timer);
-  }, []);
 
   async function run(task) {
     setLoading(true);
@@ -309,21 +384,36 @@ export default function App() {
     let list;
     let isDirect = false;
     let total = null;
-    if (o.source === "az") ({ list, total } = await loadAzerbaijan(p, r));
-    else if (p) ({ list, direct: isDirect } = await loadNearby(p, r, o));
-    else list = await loadGlobal(o);
+    let cut = null;
+    let meta = null;
+    if (o.source === "az") {
+      ({ list, total } = await loadAzerbaijan(p, r));
+    } else {
+      const ok = await ensureData(p ? o.days : Math.min(o.days, 30));
+      if (ok) {
+        await liveReady();
+        ({ list, truncated: cut } = queryLocal(p, r, o));
+        meta = { count: store.manifest.count, updated: store.manifest.updated };
+      } else {
+        isDirect = true; // baza hələ yoxdur / əlçatmazdır
+        list = p ? await loadNearbyDirect(p, r, o) : await loadGlobalDirect(o);
+      }
+    }
     setPoint(p);
     setQuakes(list);
     setDirect(isDirect);
     setAzTotal(total);
+    setTruncated(cut);
+    setDbMeta(meta);
     setSelectedId(null);
     setFocusKey((k) => k + 1);
     setLoaded(true);
   }
 
-  // Açılışda dərhal dünya üzrə son zəlzələləri göstər
+  // Açılışda dərhal dünya üzrə son zəlzələləri göstər, sonra qalan ayları arxa planda yüklə
   useEffect(() => {
-    run(() => load(null, radius, opts));
+    startLive();
+    run(() => load(null, radius, opts)).then(() => ensureData(opts.days));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function search() {
@@ -455,11 +545,10 @@ export default function App() {
         </button>
       </header>
 
-      {waking && <p className="notice">{t.waking}</p>}
       {error && <p className="error">{error}</p>}
 
       <main className="content">
-        <MapContainer center={center} zoom={zoom} minZoom={2} className="map" ref={setMap}>
+        <MapContainer center={center} zoom={zoom} minZoom={2} preferCanvas className="map" ref={setMap}>
           <BoundsTracker onBounds={setBounds} />
           <Recenter lat={center[0]} lon={center[1]} zoom={zoom} focusKey={focusKey} />
           <TileLayer key={opts.base} url={BASES[opts.base].url} attribution={BASES[opts.base].attr} maxZoom={BASES[opts.base].maxZoom} />
@@ -541,6 +630,8 @@ export default function App() {
           </div>
           </>)}
           {direct && <p className="hint">{t.directNote}</p>}
+          {!isAz && dbMeta && <p className="hint">{t.dbInfo(dbMeta.count, fmtDate(dbMeta.updated, opts.lang))}</p>}
+          {truncated && <p className="hint">{t.capNote(truncated.shown, truncated.total)}</p>}
           {!point && <p className="hint">{isAz ? t.hintAz : t.hintWorld}</p>}
           {loaded && quakes.length === 0 && (
             isAz

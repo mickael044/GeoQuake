@@ -4,6 +4,21 @@ Format: [Semantic Versioning](https://semver.org/) — `MAJOR.MINOR.PATCH`.
 The current version is shown in the app: **☰ Menu → bottom of the panel**.
 Update `APP_VERSION` in `03_Frontend/src/App.jsx` and the version badge in `README.md` with every release.
 
+## [2.0.0] — 2026-12-10
+### Added
+- Stored earthquake dataset: M2.5+ earthquakes collected from USGS into monthly JSON files in `03_Frontend/public/data/quakes/` (+ `manifest.json`)
+- Daily GitHub Actions workflow (`.github/workflows/update-quakes.yml`) running `tools/update_quakes.py`: appends new earthquakes, corrects revised or deleted ones, commits the result
+- The last 7 days are merged live from the USGS summary feed, so the data is never older than a few minutes
+- Dataset info line in the list (number of stored earthquakes, last update); note when more than 3000 events match a search
+- Offline tests for the updater (`tools/test_update_quakes.py`)
+### Changed
+- Searches run entirely in the browser on the stored dataset: no waiting for the server, the "server is waking up" notice is gone
+- Map uses canvas rendering to stay fast with thousands of markers
+- The frontend no longer calls the FastAPI/Neon backend; the backend stays for future features (statistics, risk classification)
+- If the stored dataset is not available, the app falls back to querying USGS directly
+### Removed
+- `VITE_API_URL` is no longer used by the frontend
+
 ## [1.5.0] — 2026-12-10
 ### Added
 - World view on first load: the latest M4.5+ earthquakes worldwide (up to 500 events, at most the last 30 days), loaded straight from USGS so there is no waiting for the server

@@ -1,12 +1,12 @@
 # 🌍 GeoQuake
 
-![version](https://img.shields.io/badge/version-1.5.0-1d6fd8) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/data-USGS-green)
+![version](https://img.shields.io/badge/version-2.0.0-1d6fd8) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/data-USGS-green)
 
-**GeoQuake** is a full-stack web app that shows recent earthquakes around any place in the world. It pulls data from the USGS Earthquake API, stores it in PostgreSQL, filters it by distance from the location you choose, and draws it on an interactive map and a sortable list. It opens with a **world view** of the latest strong earthquakes and can also show a separate **Azerbaijan-only dataset**.
+**GeoQuake** is a full-stack web app that shows recent earthquakes around any place in the world. It collects earthquakes from the USGS Earthquake API into its own dataset that is **updated automatically every day**, filters them by distance from the location you choose (right in the browser), and draws them on an interactive map and a sortable list. Searches are instant because the data is served as static files. It opens with a **world view** of the latest strong earthquakes and can also show a separate **Azerbaijan-only dataset**.
 
 🔗 **Live demo:** https://geoquake-web.onrender.com/ · 📘 **API docs (Swagger):** https://geoquake.onrender.com/docs
 
-> ℹ️ The backend runs on Render's free plan and sleeps after a period of inactivity. You do not have to wait for it: the world view loads straight from USGS, and place searches fall back to USGS if the backend does not answer within 6 seconds (the app tells you when this happens).
+> ⚡ **No waiting:** the dataset lives next to the website as static files and is searched in your browser, so the site never waits for a sleeping server. The last 7 days are added live from USGS, so the data is always fresh.
 
 The interface is available in **Azərbaycanca** and **English** (☰ Menu → Options → Language).
 
@@ -14,7 +14,8 @@ The interface is available in **Azərbaycanca** and **English** (☰ Menu → Op
 
 ## ✨ Features
 
-- 🌍 **World view on open:** the latest M4.5+ earthquakes worldwide, loaded instantly from USGS
+- 🌍 **World view on open:** the latest M4.5+ earthquakes worldwide, shown instantly
+- 🗄 **Own dataset, updated daily** by GitHub Actions: new earthquakes are appended, revised or deleted ones are corrected
 - 🔎 Search any place (OpenStreetMap Nominatim) or use **📍 Near me**
 - 📏 Radius selector: 10 / 25 / 50 / 100 / 250 km, shown as a circle on the map
 - 🗺 Interactive map (Leaflet): **marker size = magnitude, marker color = depth** (darker = deeper)
@@ -24,27 +25,31 @@ The interface is available in **Azərbaycanca** and **English** (☰ Menu → Op
 - ☰ Menu with options: time period (24 h – 1 year), minimum magnitude, map type (street / terrain / satellite), radius-circle and legend toggles — saved in your browser
 - 🌐 Azerbaijani / English interface
 - 🔢 Version number shown in the menu, [changelog](03_Frontend/src/CHANGELOG.md)
-- ⚡ No waiting for the free-tier server: direct-from-USGS fallback, background wake-up and a lightweight `/health` endpoint
+- ⚡ Instant searches for any place in the world, no server to wake up (falls back to USGS if the dataset is unavailable)
 
 ---
 
 ## 🏛 Architecture
 
 ```
-                  ┌─ world view + fallback ──────────────► USGS Earthquake API
-User ─► Frontend ─┤                                              ▲
- (React + Leaflet)│                                              │ httpx
-                  ├─ place search ─► FastAPI backend ────────────┘
-                  │                  (Render Web Service)
-                  │                        │ SQLAlchemy
-                  │                        ▼
-                  │                  PostgreSQL (Neon)
-                  └─ Azerbaijan dataset: static file public/data/azerbaijan.json
+GitHub Actions (daily) ──► tools/update_quakes.py ──► USGS Earthquake API
+                                  │  appends new events, corrects revised / deleted ones
+                                  ▼
+          03_Frontend/public/data/quakes/   (monthly JSON files + manifest.json)
+                                  │  deployed with the website (Render Static Site)
+                                  ▼
+User ─► Frontend (React + Leaflet) ──── last 7 days, live ────► USGS summary feed
+                │  searches the dataset in the browser (instant)
+                └─ Azerbaijan dataset: public/data/azerbaijan.json
+
+FastAPI + PostgreSQL (Neon): optional REST API, kept for future features
 ```
 
-- **Place search:** the frontend asks the backend first. The backend requests USGS for the area, stores new events in PostgreSQL (the database works as a cache), and returns the events within the radius with their distance from the chosen point (haversine formula).
-- **Fallback:** if the backend does not answer within 6 seconds (for example while the free server wakes up), the frontend queries USGS directly and shows a note.
-- **World view:** loaded directly from USGS (M4.5+, up to 500 events, last 30 days at most).
+- **Stored dataset:** every earthquake of magnitude 2.5+ is stored as compact rows `[id, time, lat, lon, depth, mag, place]` in one file per month, described by `manifest.json`.
+- **Daily update:** a GitHub Actions workflow downloads only what is new (plus a 7-day overlap so revised or deleted events are corrected), merges it by event id and commits the result. Render redeploys the site automatically.
+- **Live gap:** the app also loads USGS's "past 7 days" feed and merges it, so an earthquake from this morning is already visible.
+- **Search:** the place name is geocoded (Nominatim), then the events within the radius are selected in the browser with the haversine formula. No request to our own server is needed.
+- **Fallback:** if the dataset is not available (for example before the first update ran), the app queries USGS directly and shows a note.
 - **Azerbaijan only:** read from a static JSON file that you edit yourself.
 
 ## 🧰 Tech stack
@@ -55,8 +60,33 @@ User ─► Frontend ─┤                                              ▲
 | Database | PostgreSQL ([Neon](https://neon.tech) in the cloud), `psycopg[binary]` |
 | Frontend | React 18, Vite, react-leaflet / Leaflet, Axios |
 | Data | [USGS Earthquake Catalog API](https://earthquake.usgs.gov/fdsnws/event/1/) |
+| Data pipeline | Python 3 (standard library only), GitHub Actions |
 | Maps & search | OpenStreetMap, OpenTopoMap, Esri World Imagery, Nominatim |
 | Hosting | Render (frontend + backend), Neon (database) |
+
+---
+
+## 🗄 Earthquake dataset
+
+| | |
+|---|---|
+| Content | Earthquakes of magnitude **2.5+** (worldwide), type "earthquake" |
+| Location | `03_Frontend/public/data/quakes/` — one file per month (`2026-12.json`) and `manifest.json` |
+| Row format | `[id, time (unix seconds), lat, lon, depth km, magnitude, place]`, one row per line (small git diffs) |
+| Update | Daily at 03:17 UTC by `.github/workflows/update-quakes.yml` → `tools/update_quakes.py` |
+| History | The first run downloads the last 365 days; the dataset then keeps growing every day |
+
+**First run (once):** open the **Actions** tab on GitHub → **Update earthquake data** → **Run workflow**. It downloads the history, commits the files, and Render deploys them. After that the daily schedule takes over.
+
+**Run it yourself (optional):**
+
+```bash
+python tools/update_quakes.py --days 365            # first run / normal update
+python tools/update_quakes.py --rebuild --days 730  # start over with more history
+python -m unittest tools/test_update_quakes.py -v   # offline tests (no internet needed)
+```
+
+Settings (minimum magnitude, overlap, chunk size) are constants at the top of `tools/update_quakes.py`.
 
 ---
 
@@ -68,7 +98,9 @@ Required fields per record: `magnitude`, `latitude`, `longitude`. Optional: `id`
 
 ---
 
-## 📡 API
+## 📡 API (optional)
+
+The website no longer needs this REST API; it is kept for future features (statistics, risk classification, user accounts).
 
 Interactive documentation: `/docs` (Swagger UI).
 
@@ -122,9 +154,11 @@ GeoQuake/
 │   ├── requirements.txt
 │   └── .env.example      # DATABASE_URL example
 ├── 03_Frontend/          # React + Vite frontend
-│   ├── public/data/      # azerbaijan.json (own dataset) + format docs
+│   ├── public/data/      # quakes/ (daily-updated dataset), azerbaijan.json + format docs
 │   ├── src/              # App.jsx, App.css, main.jsx, CHANGELOG.md
 │   └── package.json
+├── tools/                # update_quakes.py (data updater) + offline tests
+├── .github/workflows/    # update-quakes.yml (daily data update)
 ├── 04_QA/                # test scenarios
 └── README.md
 ```
@@ -133,16 +167,16 @@ GeoQuake/
 
 ## 🚀 Run locally
 
-**Requirements:** Python 3.10+, Node.js 18+, PostgreSQL, Git.
+**Requirements:** Node.js 18+, Python 3.10+, Git. PostgreSQL is only needed for the optional backend.
 
 ```bash
 git clone https://github.com/mickael044/GeoQuake.git
 cd GeoQuake
 ```
 
-**1. Database** — create a PostgreSQL database (for example `geoquake`). Tables are created automatically when the backend starts.
+**1. Database (optional backend only)** — create a PostgreSQL database (for example `geoquake`). Tables are created automatically when the backend starts.
 
-**2. Backend**
+**2. Backend (optional)**
 
 ```bash
 cd 02_Backend
@@ -161,7 +195,7 @@ cd 03_Frontend
 npm install
 npm run dev
 ```
-Open the address Vite prints (usually http://localhost:5173). By default the frontend calls the backend on port 8000 of the same host; set `VITE_API_URL` to use another backend. The world view and the fallback work even without a backend, because they call USGS directly (no API key needed).
+Open the address Vite prints (usually http://localhost:5173). The frontend does not need the backend: without a stored dataset it queries USGS directly (no API key needed). To create the dataset locally run `python tools/update_quakes.py --days 30` first.
 
 > Never commit your `.env` file. It is listed in `.gitignore`.
 
@@ -171,15 +205,16 @@ Open the address Vite prints (usually http://localhost:5173). By default the fro
 
 | Part | Where | Notes |
 |---|---|---|
-| Frontend | Render Static Site | Set `VITE_API_URL=https://geoquake.onrender.com` **before the build** |
-| Backend | Render Web Service | Set the `DATABASE_URL` environment variable (Neon connection string) |
-| Database | Neon PostgreSQL | Keep the connection string only in Render's environment variables |
+| Frontend + dataset | Render Static Site | Auto-deploys on every push, including the daily data commit from GitHub Actions |
+| Data updater | GitHub Actions | `.github/workflows/update-quakes.yml` (needs no secrets) |
+| Backend (optional) | Render Web Service | Set the `DATABASE_URL` environment variable (Neon connection string) |
+| Database (optional) | Neon PostgreSQL | Keep the connection string only in Render's environment variables |
 
 ---
 
 ## 🧪 Testing
 
-Manual test scenarios for the API and the UI are in [`04_QA/test_scenarios.md`](04_QA/test_scenarios.md).
+Manual test scenarios for the API and the UI are in [`04_QA/test_scenarios.md`](04_QA/test_scenarios.md). The data updater has offline unit tests: `python -m unittest tools/test_update_quakes.py -v`.
 
 ## 🔒 Privacy
 
@@ -191,6 +226,8 @@ The site uses [GoatCounter](https://www.goatcounter.com/) for anonymous, cookie-
 - Seismic **risk classification** (LOW / MEDIUM / HIGH) from historical data — a statistical assessment, *not* a prediction
 - User accounts and saved locations
 - ShakeMap images for strong earthquakes and a gallery of landmark earthquakes
+- Historical dataset (M4.5+ since 2000) loaded on demand
+- Using the backend for statistics and risk classification
 - Moving the Azerbaijan dataset into the database with an upload page
 - Docker setup (`docker-compose up --build`) and automated tests
 
