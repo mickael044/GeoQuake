@@ -62,3 +62,10 @@ li.sel .item { background: #dcebff; }
   .content { flex-direction: column; }
   .list { width: 100%; border-left: 0; border-top: 1px solid #ddd; max-height: 40vh; }
 }
+.seg { display: flex; gap: 6px; margin-bottom: 6px; }
+.seg button { flex: 1; padding: 10px 8px; border: 1px solid #b8c4d6; border-radius: 6px; background: #fff; color: #0b2545; cursor: pointer; font-size: 13px; }
+.seg button.active { background: #1d6fd8; border-color: #1d6fd8; color: #fff; font-weight: 600; }
+.seg button:disabled { opacity: .6; cursor: default; }
+.seg button:focus-visible { outline: 3px solid #1d6fd8; outline-offset: 2px; }
+.hintp { font-size: 12px; color: #5d7183; margin: 0 0 6px; line-height: 1.4; }
+.opt select:disabled { opacity: .5; }
