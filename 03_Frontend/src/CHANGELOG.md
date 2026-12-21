@@ -4,6 +4,14 @@ Format: [Semantic Versioning](https://semver.org/) — `MAJOR.MINOR.PATCH`.
 The current version is shown in the app: **☰ Menu → bottom of the panel**.
 Update `APP_VERSION` in `03_Frontend/src/App.jsx` and the version badge in `README.md` with every release.
 
+## [2.1.0] — 2026-12-22
+### Added
+- Seismic wave calculator (☰ Menu → Calculator): P and S arrival times, distance from the S–P time, wave speed, local magnitude (Richter nomogram formula) and energy / TNT equivalent
+- Earth models for the wave speeds: crust, mean crust, upper mantle, or custom Vp / Vs
+- "Use the selected earthquake" button fills the calculator from the earthquake selected in the list
+- Popups show the estimated P / S arrival times at the selected point (up to 300 km)
+- Unit tests for the formulas (`node --test src/seismo.test.js`)
+
 ## [2.0.0] — 2026-12-10
 ### Added
 - Stored earthquake dataset: M2.5+ earthquakes collected from USGS into monthly JSON files in `03_Frontend/public/data/quakes/` (+ `manifest.json`)

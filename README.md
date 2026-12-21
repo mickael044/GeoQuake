@@ -1,6 +1,6 @@
 # 🌍 GeoQuake
 
-![version](https://img.shields.io/badge/version-2.0.0-1d6fd8) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/data-USGS-green)
+![version](https://img.shields.io/badge/version-2.1.0-1d6fd8) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/data-USGS-green)
 
 **GeoQuake** is a full-stack web app that shows recent earthquakes around any place in the world. It collects earthquakes from the USGS Earthquake API into its own dataset that is **updated automatically every day**, filters them by distance from the location you choose (right in the browser), and draws them on an interactive map and a sortable list. Searches are instant because the data is served as static files. It opens with a **world view** of the latest strong earthquakes and can also show a separate **Azerbaijan-only dataset**.
 
@@ -23,6 +23,7 @@ The interface is available in **Azərbaycanca** and **English** (☰ Menu → Op
 - ℹ️ Popup with time, coordinates, depth, distance and a link to the official USGS event page
 - 🇦🇿 **Data source switch** (☰ Menu → Data): *World (USGS)* or *Azerbaijan only* (own dataset, see below)
 - ☰ Menu with options: time period (24 h – 1 year), minimum magnitude, map type (street / terrain / satellite), radius-circle and legend toggles — saved in your browser
+- 🧮 **Seismic wave calculator** (☰ Menu → Calculator): P / S arrival times, distance from the S–P time, wave speed, local magnitude and energy; popups also show when the P and S waves reach your selected point
 - 🌐 Azerbaijani / English interface
 - 🔢 Version number shown in the menu, [changelog](03_Frontend/src/CHANGELOG.md)
 - ⚡ Instant searches for any place in the world, no server to wake up (falls back to USGS if the dataset is unavailable)
@@ -63,6 +64,25 @@ FastAPI + PostgreSQL (Neon): optional REST API, kept for future features
 | Data pipeline | Python 3 (standard library only), GitHub Actions |
 | Maps & search | OpenStreetMap, OpenTopoMap, Esri World Imagery, Nominatim |
 | Hosting | Render (frontend + backend), Neon (database) |
+
+---
+
+## 🧮 Seismic wave calculator
+
+Open it from ☰ Menu → **Calculator**. It is a simplified teaching tool: constant wave speed along a straight line from the focus.
+
+| Tab | What it calculates | Formula |
+|---|---|---|
+| Arrival time | When P and S waves arrive, and the wait between them | r = √(epicentral² + depth²); t = r / V |
+| Distance (S–P) | Distance to the focus from the S–P time | r = Δt · Vp·Vs / (Vp − Vs) (≈ 8.4 km per second of S–P for Vp 6.0, Vs 3.5) |
+| Wave speed | Average speed from distance and travel time (km/s, m/s, km/h) and whether it looks like a P or S wave | v = r / t |
+| Magnitude / energy | Local magnitude from the amplitude and the S–P time, then energy and TNT equivalent | ML = log₁₀ A + 3·log₁₀(8Δt) − 2.92 (A in mm on a Wood–Anderson seismometer, Δt in s); log₁₀ E = 1.5·M + 4.8 (joules) |
+
+Earth models: crust (Vp 6.0 / Vs 3.5 km/s), mean crust (6.5 / 3.75), upper mantle (8.1 / 4.5) or your own values. **Use the selected earthquake** fills the distance and depth from the earthquake you picked in the list.
+
+**Limits:** real speeds depend on the rock layers, and beyond about 300 km the waves travel through the mantle, so the constant-speed model becomes inaccurate (the app warns you). The magnitude formula is the approximate form of the Richter nomogram, calibrated for Southern California, so its error can be ±0.3 or more and it only suits nearby events (roughly under 600 km). For education only.
+
+The formulas live in `03_Frontend/src/seismo.js` and are covered by unit tests: `cd 03_Frontend && node --test src/seismo.test.js`.
 
 ---
 
@@ -155,7 +175,7 @@ GeoQuake/
 │   └── .env.example      # DATABASE_URL example
 ├── 03_Frontend/          # React + Vite frontend
 │   ├── public/data/      # quakes/ (daily-updated dataset), azerbaijan.json + format docs
-│   ├── src/              # App.jsx, App.css, main.jsx, CHANGELOG.md
+│   ├── src/              # App.jsx, Calculator.jsx, seismo.js (+ tests), App.css, main.jsx, CHANGELOG.md
 │   └── package.json
 ├── tools/                # update_quakes.py (data updater) + offline tests
 ├── .github/workflows/    # update-quakes.yml (daily data update)
@@ -214,7 +234,7 @@ Open the address Vite prints (usually http://localhost:5173). The frontend does 
 
 ## 🧪 Testing
 
-Manual test scenarios for the API and the UI are in [`04_QA/test_scenarios.md`](04_QA/test_scenarios.md). The data updater has offline unit tests: `python -m unittest tools/test_update_quakes.py -v`.
+Manual test scenarios for the API and the UI are in [`04_QA/test_scenarios.md`](04_QA/test_scenarios.md). The data updater has offline unit tests: `python -m unittest tools/test_update_quakes.py -v`. The seismic formulas have unit tests too: `cd 03_Frontend && node --test src/seismo.test.js`.
 
 ## 🔒 Privacy
 
@@ -227,6 +247,7 @@ The site uses [GoatCounter](https://www.goatcounter.com/) for anonymous, cookie-
 - User accounts and saved locations
 - ShakeMap images for strong earthquakes and a gallery of landmark earthquakes
 - Historical dataset (M4.5+ since 2000) loaded on demand
+- Travel-time tables (e.g. IASP91) in the calculator for distant earthquakes
 - Using the backend for statistics and risk classification
 - Moving the Azerbaijan dataset into the database with an upload page
 - Docker setup (`docker-compose up --build`) and automated tests

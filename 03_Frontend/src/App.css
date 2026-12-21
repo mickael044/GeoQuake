@@ -69,3 +69,24 @@ li.sel .item { background: #dcebff; }
 .seg button:focus-visible { outline: 3px solid #1d6fd8; outline-offset: 2px; }
 .hintp { font-size: 12px; color: #5d7183; margin: 0 0 6px; line-height: 1.4; }
 .opt select:disabled { opacity: .5; }
+.calcbtn { width: 100%; margin-top: 12px; padding: 11px 12px; border: 1px solid #1d6fd8; border-radius: 6px; background: #eaf2ff; color: #0b2545; font-weight: 600; cursor: pointer; font-size: 14px; }
+.calcbtn:hover { background: #dcebff; }
+.calcbtn:focus-visible { outline: 3px solid #1d6fd8; outline-offset: 2px; }
+.overlay.center { justify-content: center; align-items: center; }
+.modal { width: min(540px, 94vw); max-height: 92vh; overflow-y: auto; background: #fff; color: #0b2545; border-radius: 12px; padding: 16px 20px 20px; box-shadow: 0 12px 40px rgba(11, 37, 69, .35); }
+.ctabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; }
+.ctabs button { padding: 7px 10px; border: 1px solid #b8c4d6; border-radius: 6px; background: #fff; color: #0b2545; cursor: pointer; font-size: 13px; }
+.ctabs button.active { background: #1d6fd8; border-color: #1d6fd8; color: #fff; font-weight: 600; }
+.ctabs button:focus-visible { outline: 3px solid #1d6fd8; outline-offset: 2px; }
+.crow { display: flex; gap: 12px; flex-wrap: wrap; }
+.cfield { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin-bottom: 10px; flex: 1; min-width: 150px; }
+.cfield span { display: flex; align-items: center; gap: 6px; }
+.cfield input { width: 100%; padding: 7px 8px; border: 1px solid #b8c4d6; border-radius: 4px; font-size: 15px; }
+.cfield em { font-style: normal; color: #5d7183; font-size: 13px; }
+.cres { margin: 12px 0; padding: 10px 12px; background: #f4f7fb; border-radius: 8px; }
+.cres div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 14px; }
+.cres dt { color: #5d7183; margin: 0; }
+.cres dd { margin: 0; font-weight: 700; text-align: right; }
+.chint { font-size: 12px; color: #5d7183; margin: 6px 0; }
+.cwarn { font-size: 13px; color: #8c1d18; background: #fde7e5; padding: 6px 8px; border-radius: 4px; }
+.cnote { font-size: 12px; color: #5d7183; line-height: 1.5; margin: 14px 0 0; border-top: 1px solid #d9e1ec; padding-top: 10px; }

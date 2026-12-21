@@ -1,6 +1,6 @@
 # 🌍 GeoQuake
 
-![version](https://img.shields.io/badge/versiya-2.0.0-1d6fd8)
+![version](https://img.shields.io/badge/versiya-2.1.0-1d6fd8)
 
 [English](README.md) · **Azərbaycanca**
 
@@ -23,6 +23,7 @@
 - ℹ️ Popup: vaxt, koordinat, dərinlik, məsafə və rəsmi USGS səhifəsinə link
 - 🇦🇿 **Məlumat mənbəyi düyməsi** (☰ Menyu → Məlumat): *Dünya (USGS)* və ya *Yalnız Azərbaycan* (öz məlumat bazamız, aşağıya bax)
 - ☰ Menyu seçimləri: zaman dövrü (24 saat – 1 il), minimum magnitude, xəritə növü (küçə / relyef / peyk), radius dairəsi və izah göstəricisi — brauzerdə saxlanılır
+- 🧮 **Seysmik dalğa kalkulyatoru** (☰ Menyu → Kalkulyator): P / S dalğalarının gəlmə vaxtı, S–P fərqindən məsafə, dalğa sürəti, yerli magnitude və enerji; popup-da P və S dalğalarının seçdiyiniz nöqtəyə nə vaxt çatacağı da göstərilir
 - 🌐 Azərbaycanca / English interfeys
 - 🔢 Menyuda versiya nömrəsi, [dəyişikliklər tarixçəsi](03_Frontend/src/CHANGELOG.md)
 - ⚡ Dünyanın istənilən yeri üçün ani axtarış, oyatmalı server yoxdur (baza əlçatmazdırsa USGS-ə keçir)
@@ -61,6 +62,25 @@ FastAPI + PostgreSQL (Neon): istəyə bağlı REST API, gələcək funksiyalar �
 | Məlumat boru xətti | Python 3 (yalnız standart kitabxana), GitHub Actions |
 | Xəritə və axtarış | OpenStreetMap, OpenTopoMap, Esri, Nominatim |
 | Hosting | Render (frontend + backend), Neon (baza) |
+
+## 🧮 Seysmik dalğa kalkulyatoru
+
+☰ Menyu → **Kalkulyator** ilə açılır. Bu, sadələşdirilmiş tədris alətidir: fokusdan düz xətt boyunca sabit dalğa sürəti.
+
+| Tab | Nəyi hesablayır | Düstur |
+|---|---|---|
+| Gəlmə vaxtı | P və S dalğalarının nə vaxt gəldiyini və aralarındakı gözləməni | r = √(episentr² + dərinlik²); t = r / V |
+| Məsafə (S–P) | S–P fərqindən fokusa qədər məsafəni | r = Δt · Vp·Vs / (Vp − Vs) (Vp 6.0, Vs 3.5 üçün S–P-nin hər saniyəsi ≈ 8.4 km) |
+| Sürət | Məsafə və gəlmə vaxtından orta sürəti (km/s, m/s, km/saat) və P və ya S dalğasına bənzəməsini | v = r / t |
+| Magnitude / enerji | Amplituda və S–P fərqindən yerli magnitude, sonra enerji və TNT ekvivalenti | ML = log₁₀ A + 3·log₁₀(8Δt) − 2.92 (A: Wood–Anderson seysmometrində mm, Δt: saniyə); log₁₀ E = 1.5·M + 4.8 (joul) |
+
+Yer modelləri: qabıq (Vp 6.0 / Vs 3.5 km/s), orta qabıq (6.5 / 3.75), üst mantiya (8.1 / 4.5) və ya öz qiymətləriniz. **Seçilmiş zəlzələni götür** düyməsi məsafəni və dərinliyi siyahıdan seçdiyiniz zəlzələdən doldurur.
+
+**Məhdudiyyətlər:** real sürətlər layların tərkibindən asılıdır, təxminən 300 km-dən sonra dalğalar mantiyadan keçir və sabit sürət modeli qeyri-dəqiq olur (tətbiq xəbərdarlıq edir). Magnitude düsturu Richter nomoqramının təqribi formasıdır, Cənubi Kaliforniya üçün kalibrə olunub, buna görə xətası ±0.3 və daha çox ola bilər və yalnız yaxın hadisələrə (təxminən 600 km-dən az) uyğundur. Yalnız təhsil məqsədlidir.
+
+Düsturlar `03_Frontend/src/seismo.js` faylındadır və unit testlərlə yoxlanılır: `cd 03_Frontend && node --test src/seismo.test.js`.
+
+---
 
 ## 🗄 Zəlzələ məlumat bazası
 
@@ -127,7 +147,7 @@ Yanlış giriş `422`, USGS əlçatmazdırsa `502`, baza əlçatmazdırsa `503` 
 GeoQuake/
 ├── 00_Requirements/      # tələblər və analiz
 ├── 02_Backend/           # FastAPI backend (app/, requirements.txt, .env.example)
-├── 03_Frontend/          # React + Vite frontend (src/App.jsx, App.css, CHANGELOG.md,
+├── 03_Frontend/          # React + Vite frontend (src/App.jsx, Calculator.jsx, seismo.js, App.css, CHANGELOG.md,
 │                         #   public/data/quakes/ — gündəlik yenilənən baza,
 │                         #   public/data/azerbaijan.json — Azərbaycan məlumatı)
 ├── tools/                # update_quakes.py (məlumat yeniləyicisi) + oflayn testlər
@@ -181,7 +201,7 @@ Vite-in yazdığı ünvanı açın (adətən http://localhost:5173). Frontend-in
 
 ## 🧪 Test
 
-API və interfeys üçün əl ilə test ssenariləri [`04_QA/test_scenarios.md`](04_QA/test_scenarios.md) faylındadır. Məlumat yeniləyicisinin oflayn unit testləri var: `python -m unittest tools/test_update_quakes.py -v`.
+API və interfeys üçün əl ilə test ssenariləri [`04_QA/test_scenarios.md`](04_QA/test_scenarios.md) faylındadır. Məlumat yeniləyicisinin oflayn unit testləri var: `python -m unittest tools/test_update_quakes.py -v`. Seysmik düsturların da unit testləri var: `cd 03_Frontend && node --test src/seismo.test.js`.
 
 ## 🔒 Məxfilik
 
@@ -194,6 +214,7 @@ Sayt anonim və cookie-siz ziyarət statistikası üçün [GoatCounter](https://
 - İstifadəçi hesabları və saxlanmış yerlər
 - Güclü zəlzələlər üçün ShakeMap şəkilləri və tarixi zəlzələlər qalereyası
 - Tarixi baza (2000-ci ildən M4.5+) tələb olunanda yüklənsin
+- Uzaq zəlzələlər üçün kalkulyatorda gəlmə vaxtı cədvəlləri (məsələn, IASP91)
 - Backend-in statistika və risk sinfi üçün istifadəsi
 - Azərbaycan məlumat bazasının verilənlər bazasına köçürülməsi və yükləmə səhifəsi
 - Docker (`docker-compose up --build`) və avtomatik testlər

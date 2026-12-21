@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
+import Calculator from "./Calculator.jsx";
+import { arrival, MODELS } from "./seismo.js";
 import { MapContainer, TileLayer, CircleMarker, Circle, Popup, useMap, useMapEvents } from "react-leaflet";
 
 const USGS_API = "https://earthquake.usgs.gov/fdsnws/event/1/query";
@@ -38,7 +40,7 @@ function saveOpts(o) {
 const CONTACT_EMAIL = "mikayilhesenov2007@gmail.com";
 const LINKEDIN_URL = "https://www.linkedin.com/in/mikayil-hasanov-23b1b1385/";
 // Layihə versiyası (Semantic Versioning: MAJOR.MINOR.PATCH). Hər yeniləmədə burada dəyiş.
-const APP_VERSION = "2.0.0";
+const APP_VERSION = "2.1.0";
 
 // ---------- Dillər / Languages ----------
 const T = {
@@ -82,6 +84,24 @@ const T = {
     contact: "Developerlə əlaqə", contactText: "Sual, təklif və ya xəta barədə yaza bilərsiniz.",
     developer: "Developer", email: "E-poçt", linkedin: "LinkedIn",
     version: "Versiya",
+    arriveRow: "P / S gəlir (≈)",
+    calc: {
+      open: "🧮 Kalkulyator", title: "Seysmik dalğa kalkulyatoru",
+      tabs: { arrival: "Gəlmə vaxtı", distance: "Məsafə (S–P)", speed: "Sürət", magnitude: "Magnitude / enerji" },
+      model: "Yer qatı modeli (dalğa sürətləri)",
+      models: { crust: "Qabıq: Vp 6.0, Vs 3.5 km/s", crust2: "Orta qabıq: Vp 6.5, Vs 3.75 km/s", mantle: "Üst mantiya: Vp 8.1, Vs 4.5 km/s", custom: "Xüsusi qiymətlər" },
+      vp: "Vp (P dalğası)", vs: "Vs (S dalğası)",
+      epi: "Episentr məsafəsi", depth: "Dərinlik", depthOpt: "Dərinlik (istəyə bağlı)", lag: "S–P fərqi", dist: "Məsafə", time: "Gəlmə vaxtı",
+      amp: "Maksimum amplituda (Wood–Anderson)", magIn: "Magnitude (boş qalsa, hesablanmış ML götürülür)",
+      useSelected: "Seçilmiş zəlzələni götür",
+      noSelected: "Zəlzələni götürmək üçün əvvəl ərazi axtarın və siyahıdan zəlzələ seçin.",
+      selectedInfo: (place, m) => `Götürüldü: M ${m} — ${place}`,
+      r: { hypo: "Hiposentrə məsafə", epi: "Episentr məsafəsi", tp: "P dalğası gəlir", ts: "S dalğası gəlir", lag: "S–P fərqi (S dalğasına qədər gözləmə)", perSec: "Hər 1 saniyəlik S–P fərqi", speed: "Orta sürət", which: "Bu sürət", ml: "Yerli magnitude (ML)", energy: "Enerji", tnt: "TNT ekvivalenti" },
+      wave: { p: "P dalğasına yaxındır", s: "S dalğasına yaxındır", none: "P və S üçün tipik qiymətdən fərqlənir" },
+      farWarn: "Uzaq məsafə (> 300 km): sabit sürət modeli qeyri-dəqiqdir, çünki dalğalar mantiyadan keçir.",
+      modelErr: "Vs, Vp-dən kiçik və hər ikisi müsbət olmalıdır.",
+      note: "Sadələşdirilmiş model: sabit sürət və düz xətt; real sürətlər layların tərkibindən asılıdır. Magnitude düsturu (log A + 3·log(8Δt) − 2.92) Richter nomoqramının təqribi forması, Cənubi Kaliforniya üçün kalibrə olunub; xətası ±0.3 və daha çox ola bilər, yalnız yaxın (təxminən < 600 km) hadisələrə uyğundur. Enerji: log E = 1.5·M + 4.8 (joul). Təhsil məqsədlidir.",
+    },
   },
   en: {
     langName: "English",
@@ -123,6 +143,24 @@ const T = {
     contact: "Contact the developer", contactText: "Questions, suggestions or bug reports are welcome.",
     developer: "Developer", email: "Email", linkedin: "LinkedIn",
     version: "Version",
+    arriveRow: "P / S arrive (≈)",
+    calc: {
+      open: "🧮 Calculator", title: "Seismic wave calculator",
+      tabs: { arrival: "Arrival time", distance: "Distance (S–P)", speed: "Wave speed", magnitude: "Magnitude / energy" },
+      model: "Earth model (wave speeds)",
+      models: { crust: "Crust: Vp 6.0, Vs 3.5 km/s", crust2: "Mean crust: Vp 6.5, Vs 3.75 km/s", mantle: "Upper mantle: Vp 8.1, Vs 4.5 km/s", custom: "Custom values" },
+      vp: "Vp (P wave)", vs: "Vs (S wave)",
+      epi: "Epicentral distance", depth: "Depth", depthOpt: "Depth (optional)", lag: "S–P time", dist: "Distance", time: "Travel time",
+      amp: "Maximum amplitude (Wood–Anderson)", magIn: "Magnitude (if empty, the calculated ML is used)",
+      useSelected: "Use the selected earthquake",
+      noSelected: "To use an earthquake, first search a place and pick one from the list.",
+      selectedInfo: (place, m) => `Loaded: M ${m} — ${place}`,
+      r: { hypo: "Distance to the focus", epi: "Epicentral distance", tp: "P wave arrives after", ts: "S wave arrives after", lag: "S–P time (wait until the S wave)", perSec: "Distance per 1 s of S–P time", speed: "Average speed", which: "This speed is", ml: "Local magnitude (ML)", energy: "Energy", tnt: "TNT equivalent" },
+      wave: { p: "close to a P wave", s: "close to an S wave", none: "different from typical P and S values" },
+      farWarn: "Long distance (> 300 km): the constant-speed model is inaccurate because the waves travel through the mantle.",
+      modelErr: "Vs must be smaller than Vp, and both must be positive.",
+      note: "Simplified model: constant speed along a straight line; real speeds depend on the rock layers. The magnitude formula (log A + 3·log(8Δt) − 2.92) is the approximate form of the Richter nomogram, calibrated for Southern California; its error can be ±0.3 or more and it only suits nearby events (roughly < 600 km). Energy: log E = 1.5·M + 4.8 (joules). For education only.",
+    },
   },
 };
 
@@ -363,6 +401,7 @@ export default function App() {
   const [focusKey, setFocusKey] = useState(0);
   const [opts, setOpts] = useState(loadOpts);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
   const t = T[opts.lang] || T.az;
   const [map, setMap] = useState(null);
   const markers = useRef({});
@@ -473,11 +512,16 @@ export default function App() {
   }, [opts.lang]);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
+    if (!menuOpen && !calcOpen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setCalcOpen(false);
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
+  }, [menuOpen, calcOpen]);
 
   const effSort = sort === "dist" && !point ? "time" : sort;
   const visible = useMemo(() => {
@@ -497,6 +541,14 @@ export default function App() {
   const center = point ? [point.lat, point.lon] : isAz ? AZ_CENTER : WORLD_CENTER;
   const zoom = point ? ZOOM[radius] : isAz ? AZ_ZOOM : WORLD_ZOOM;
   const listTitle = isAz ? t.azTitle : point ? t.listTitle : t.worldTitle;
+
+  // Seçilmiş nöqtəyə P/S dalğasının təxmini gəlmə vaxtı (qabıq modeli, yalnız yaxın məsafə)
+  function waveRow(q) {
+    if (q.distance_km == null || q.distance_km > 300) return null;
+    const a = arrival(q.distance_km, q.depth ?? 0, MODELS.crust.vp, MODELS.crust.vs);
+    return a ? `${Math.round(a.tp)} s / ${Math.round(a.ts)} s` : null;
+  }
+  const selectedQuake = quakes.find((q) => q.id === selectedId) || null;
 
   function popupTitle(q) {
     const head = (
@@ -584,6 +636,7 @@ export default function App() {
                     <tr><th>{t.coords}</th><td>{fmtCoord(q.latitude, q.longitude)}</td></tr>
                     <tr><th>{t.depth}</th><td>{fmtDepth(q.depth)} km</td></tr>
                     {q.distance_km != null && <tr><th>{t.distance}</th><td>{q.distance_km} km</td></tr>}
+                    {waveRow(q) && <tr><th>{t.arriveRow}</th><td>{waveRow(q)}</td></tr>}
                     {q.source && <tr><th>{t.dataSource}</th><td>{q.source}</td></tr>}
                   </tbody>
                 </table>
@@ -670,6 +723,10 @@ export default function App() {
               <button onClick={() => setMenuOpen(false)} aria-label={t.close} autoFocus>✕</button>
             </div>
 
+            <button className="calcbtn" onClick={() => { setMenuOpen(false); setCalcOpen(true); }}>
+              {t.calc.open}
+            </button>
+
             <h3>{t.source}</h3>
             <div className="seg" role="group" aria-label={t.source}>
               <button className={!isAz ? "active" : ""} onClick={() => changeOpt({ source: "world" })} disabled={loading}>
@@ -745,6 +802,9 @@ export default function App() {
             </p>
           </aside>
         </div>
+      )}
+      {calcOpen && (
+        <Calculator c={t.calc} lang={opts.lang} selected={selectedQuake} closeLabel={t.close} onClose={() => setCalcOpen(false)} />
       )}
     </div>
   );
