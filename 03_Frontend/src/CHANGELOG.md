@@ -4,7 +4,13 @@ Format: [Semantic Versioning](https://semver.org/) — `MAJOR.MINOR.PATCH`.
 The current version is shown in the app: **☰ Menu → bottom of the panel**.
 Update `APP_VERSION` in `03_Frontend/src/App.jsx` and the version badge in `README.md` with every release.
 
-## [2.1.0] — 2026-12-22
+## [2.1.1] — 2026-12-23
+### Changed
+- The seismic wave calculator is now a floating panel: drag it by the title bar (or move it with the arrow keys; Shift = bigger steps) and keep using the map while it is open
+- The calculator remembers its position while the page stays open
+- Selecting another earthquake on the map or in the list updates "Use the selected earthquake" without closing the calculator
+
+## [2.1.0] — 2026-12-15
 ### Added
 - Seismic wave calculator (☰ Menu → Calculator): P and S arrival times, distance from the S–P time, wave speed, local magnitude (Richter nomogram formula) and energy / TNT equivalent
 - Earth models for the wave speeds: crust, mean crust, upper mantle, or custom Vp / Vs

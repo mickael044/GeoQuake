@@ -1,6 +1,6 @@
 # 🌍 GeoQuake
 
-![version](https://img.shields.io/badge/version-2.1.0-1d6fd8) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/data-USGS-green)
+![version](https://img.shields.io/badge/version-2.1.1-1d6fd8) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/data-USGS-green)
 
 **GeoQuake** is a full-stack web app that shows recent earthquakes around any place in the world. It collects earthquakes from the USGS Earthquake API into its own dataset that is **updated automatically every day**, filters them by distance from the location you choose (right in the browser), and draws them on an interactive map and a sortable list. Searches are instant because the data is served as static files. It opens with a **world view** of the latest strong earthquakes and can also show a separate **Azerbaijan-only dataset**.
 
@@ -77,6 +77,8 @@ Open it from ☰ Menu → **Calculator**. It is a simplified teaching tool: cons
 | Distance (S–P) | Distance to the focus from the S–P time | r = Δt · Vp·Vs / (Vp − Vs) (≈ 8.4 km per second of S–P for Vp 6.0, Vs 3.5) |
 | Wave speed | Average speed from distance and travel time (km/s, m/s, km/h) and whether it looks like a P or S wave | v = r / t |
 | Magnitude / energy | Local magnitude from the amplitude and the S–P time, then energy and TNT equivalent | ML = log₁₀ A + 3·log₁₀(8Δt) − 2.92 (A in mm on a Wood–Anderson seismometer, Δt in s); log₁₀ E = 1.5·M + 4.8 (joules) |
+
+The calculator is a floating window: drag it by its title bar (or use the arrow keys) and keep clicking earthquakes on the map while it is open.
 
 Earth models: crust (Vp 6.0 / Vs 3.5 km/s), mean crust (6.5 / 3.75), upper mantle (8.1 / 4.5) or your own values. **Use the selected earthquake** fills the distance and depth from the earthquake you picked in the list.
 

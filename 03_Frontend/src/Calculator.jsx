@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MODELS, arrival, distanceFromLag, epicentral, speed, nearestWave, localMagnitude, energyJoules, tntTons } from "./seismo.js";
 
 const num = (v) => (v === "" || v == null ? NaN : Number(String(v).replace(",", ".")));
@@ -46,7 +46,46 @@ function Rows({ rows }) {
   );
 }
 
+let lastPos = null; // pəncərə yenidən açılanda sonuncu yerində qalsın
+
 export default function Calculator({ c, lang, selected, closeLabel, onClose }) {
+  // ---- sürüşdürmə (başlıqdan tut) ----
+  const panel = useRef(null);
+  const drag = useRef(null);
+  const [pos, setPos] = useState(
+    () => lastPos || { x: Math.max(8, (window.innerWidth - Math.min(540, window.innerWidth - 16)) / 2), y: 72 }
+  );
+  const place = (x, y) => {
+    const w = panel.current?.offsetWidth || 0;
+    const next = { x: Math.min(Math.max(x, 80 - w), window.innerWidth - 80), y: Math.min(Math.max(y, 0), window.innerHeight - 48) };
+    lastPos = next;
+    setPos(next);
+  };
+  const onDown = (e) => {
+    if (e.target.closest("button")) return; // ✕ düyməsi sürüşdürməni başlatmasın
+    drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onMove = (e) => {
+    if (drag.current) place(e.clientX - drag.current.dx, e.clientY - drag.current.dy);
+  };
+  const onUp = () => {
+    drag.current = null;
+  };
+  const onKey = (e) => {
+    const step = e.shiftKey ? 80 : 20;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (d) {
+      e.preventDefault();
+      place(pos.x + d[0], pos.y + d[1]);
+    }
+  };
+  useEffect(() => {
+    const onResize = () => place(pos.x, pos.y);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  });
+
   const [tab, setTab] = useState("arrival");
   const [model, setModel] = useState("crust");
   const [cvp, setCvp] = useState("6.0");
@@ -81,12 +120,29 @@ export default function Calculator({ c, lang, selected, closeLabel, onClose }) {
   const joules = energyJoules(mUsed);
 
   return (
-    <div className="overlay center" onClick={onClose}>
-      <section className="modal" role="dialog" aria-modal="true" aria-label={c.title} onClick={(e) => e.stopPropagation()}>
-        <div className="drawerhead">
-          <h2>🧮 {c.title}</h2>
-          <button onClick={onClose} aria-label={closeLabel} autoFocus>✕</button>
-        </div>
+    <section
+      ref={panel}
+      className="modal calcwin"
+      role="dialog"
+      aria-label={c.title}
+      style={{ left: pos.x, top: pos.y }}
+    >
+      <div
+        className="drawerhead calchead"
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        onKeyDown={onKey}
+        tabIndex={0}
+        title={c.dragHint}
+        aria-label={c.dragHint}
+      >
+        <h2>
+          <span className="grip" aria-hidden="true">⠿</span> 🧮 {c.title}
+        </h2>
+        <button onClick={onClose} aria-label={closeLabel} autoFocus>✕</button>
+      </div>
 
         <div className="ctabs" role="tablist">
           {Object.keys(c.tabs).map((k) => (
@@ -185,7 +241,6 @@ export default function Calculator({ c, lang, selected, closeLabel, onClose }) {
         )}
 
         <p className="cnote">{c.note}</p>
-      </section>
-    </div>
+    </section>
   );
 }

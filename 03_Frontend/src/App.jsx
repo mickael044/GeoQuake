@@ -40,7 +40,7 @@ function saveOpts(o) {
 const CONTACT_EMAIL = "mikayilhesenov2007@gmail.com";
 const LINKEDIN_URL = "https://www.linkedin.com/in/mikayil-hasanov-23b1b1385/";
 // Layihə versiyası (Semantic Versioning: MAJOR.MINOR.PATCH). Hər yeniləmədə burada dəyiş.
-const APP_VERSION = "2.1.0";
+const APP_VERSION = "2.1.1";
 
 // ---------- Dillər / Languages ----------
 const T = {
@@ -86,7 +86,7 @@ const T = {
     version: "Versiya",
     arriveRow: "P / S gəlir (≈)",
     calc: {
-      open: "🧮 Kalkulyator", title: "Seysmik dalğa kalkulyatoru",
+      open: "🧮 Kalkulyator", title: "Seysmik dalğa kalkulyatoru", dragHint: "Başlıqdan tutub sürüşdürün (və ya ox düymələrindən istifadə edin)",
       tabs: { arrival: "Gəlmə vaxtı", distance: "Məsafə (S–P)", speed: "Sürət", magnitude: "Magnitude / enerji" },
       model: "Yer qatı modeli (dalğa sürətləri)",
       models: { crust: "Qabıq: Vp 6.0, Vs 3.5 km/s", crust2: "Orta qabıq: Vp 6.5, Vs 3.75 km/s", mantle: "Üst mantiya: Vp 8.1, Vs 4.5 km/s", custom: "Xüsusi qiymətlər" },
@@ -145,7 +145,7 @@ const T = {
     version: "Version",
     arriveRow: "P / S arrive (≈)",
     calc: {
-      open: "🧮 Calculator", title: "Seismic wave calculator",
+      open: "🧮 Calculator", title: "Seismic wave calculator", dragHint: "Drag the title bar to move the window (or use the arrow keys)",
       tabs: { arrival: "Arrival time", distance: "Distance (S–P)", speed: "Wave speed", magnitude: "Magnitude / energy" },
       model: "Earth model (wave speeds)",
       models: { crust: "Crust: Vp 6.0, Vs 3.5 km/s", crust2: "Mean crust: Vp 6.5, Vs 3.75 km/s", mantle: "Upper mantle: Vp 8.1, Vs 4.5 km/s", custom: "Custom values" },

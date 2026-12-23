@@ -1,6 +1,6 @@
 # 🌍 GeoQuake
 
-![version](https://img.shields.io/badge/versiya-2.1.0-1d6fd8)
+![version](https://img.shields.io/badge/versiya-2.1.1-1d6fd8)
 
 [English](README.md) · **Azərbaycanca**
 
@@ -73,6 +73,8 @@ FastAPI + PostgreSQL (Neon): istəyə bağlı REST API, gələcək funksiyalar �
 | Məsafə (S–P) | S–P fərqindən fokusa qədər məsafəni | r = Δt · Vp·Vs / (Vp − Vs) (Vp 6.0, Vs 3.5 üçün S–P-nin hər saniyəsi ≈ 8.4 km) |
 | Sürət | Məsafə və gəlmə vaxtından orta sürəti (km/s, m/s, km/saat) və P və ya S dalğasına bənzəməsini | v = r / t |
 | Magnitude / enerji | Amplituda və S–P fərqindən yerli magnitude, sonra enerji və TNT ekvivalenti | ML = log₁₀ A + 3·log₁₀(8Δt) − 2.92 (A: Wood–Anderson seysmometrində mm, Δt: saniyə); log₁₀ E = 1.5·M + 4.8 (joul) |
+
+Kalkulyator üzən pəncərədir: başlığından tutub sürüşdürün (və ya ox düymələrindən istifadə edin) və açıq qalarkən xəritədə zəlzələlərə klik etməyə davam edin.
 
 Yer modelləri: qabıq (Vp 6.0 / Vs 3.5 km/s), orta qabıq (6.5 / 3.75), üst mantiya (8.1 / 4.5) və ya öz qiymətləriniz. **Seçilmiş zəlzələni götür** düyməsi məsafəni və dərinliyi siyahıdan seçdiyiniz zəlzələdən doldurur.
 
