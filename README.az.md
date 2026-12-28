@@ -1,6 +1,6 @@
 # 🌍 GeoQuake
 
-![version](https://img.shields.io/badge/versiya-2.1.1-1d6fd8)
+![version](https://img.shields.io/badge/versiya-2.2.0-1d6fd8)
 
 [English](README.md) · **Azərbaycanca**
 
@@ -24,6 +24,7 @@
 - 🇦🇿 **Məlumat mənbəyi düyməsi** (☰ Menyu → Məlumat): *Dünya (USGS)* və ya *Yalnız Azərbaycan* (öz məlumat bazamız, aşağıya bax)
 - ☰ Menyu seçimləri: zaman dövrü (24 saat – 1 il), minimum magnitude, xəritə növü (küçə / relyef / peyk), radius dairəsi və izah göstəricisi — brauzerdə saxlanılır
 - 🧮 **Seysmik dalğa kalkulyatoru** (☰ Menyu → Kalkulyator): P / S dalğalarının gəlmə vaxtı, S–P fərqindən məsafə, dalğa sürəti, yerli magnitude və enerji; popup-da P və S dalğalarının seçdiyiniz nöqtəyə nə vaxt çatacağı da göstərilir
+- 📚 İngilis və Azərbaycan dillərində **bələdçi səhifələr** (Bakı, Azərbaycan və Qafqazda zəlzələ fəaliyyəti; magnitude; zəlzələlər niyə baş verir), axtarış sistemləri və oxucular üçün statik səhifələr kimi qurulub
 - 🌐 Azərbaycanca / English interfeys
 - 🔢 Menyuda versiya nömrəsi, [dəyişikliklər tarixçəsi](03_Frontend/src/CHANGELOG.md)
 - ⚡ Dünyanın istənilən yeri üçün ani axtarış, oyatmalı server yoxdur (baza əlçatmazdırsa USGS-ə keçir)
@@ -108,6 +109,26 @@ Ayarlar (minimum magnitude, üst-üstə düşmə, hissə ölçüsü) `tools/upda
 
 ---
 
+## 🔎 Bələdçi səhifələr və SEO
+
+`03_Frontend/public/en/` və `03_Frontend/public/az/` qovluqlarında 10 statik HTML səhifə var (5 mövzu × 2 dil). Bunlar sadə HTML-dir, ona görə axtarış sistemləri və oxucular JavaScript işlətmədən bütün mətni görür.
+
+| Səhifə | Növ |
+|---|---|
+| Bakı yaxınlığında son zəlzələlər | canlı: Bakıdan 250 km radiusda son hadisələr, aylıq say, seysmik quruluş |
+| Azərbaycanda zəlzələ fəaliyyəti | canlı: statistika, son 12 ayın ən güclü hadisələri, tektonika |
+| Qafqazda seysmik fəaliyyət | canlı: dərinlik sinifləri, ən güclü hadisələr, görkəmli tarixi zəlzələlər |
+| Zəlzələ magnitudunu anlamaq | təhsil: Rixter və moment magnitude, enerji, tipik təsirlər |
+| Zəlzələlər niyə baş verir? | təhsil: plitələr, qırılmalar, dərinlik, P və S dalğaları, proqnoz |
+
+- **Əllə yox, avtomatik yaranır:** `tools/build_seo_pages.py` bütün səhifələri, `sitemap.xml` və `robots.txt` faylını saxlanmış bazadan yenidən qurur. Gündəlik GitHub Actions workflow-u onu məlumat yeniləməsindən dərhal sonra işlədir. Mətni dəyişmək üçün HTML faylını yox, skripti redaktə edin.
+- **Markalama:** unikal başlıq və təsvir, `canonical`, `hreflang` (en/az), Open Graph, JSON-LD (naviqasiya zolağı və məqalə), hər səhifədə bir `h1`, bələdçilər və tətbiq arasında daxili linklər (☰ Menyu → Bələdçilər).
+- **Sayt ünvanı:** səhifələr `SITE_URL` istifadə edir (defolt `https://geoquake-web.onrender.com`). Öz domeninizə keçsəniz, onu `.github/workflows/update-quakes.yml` faylında, `03_Frontend/index.html`-dəki `canonical` / `og:url` / JSON-LD-də dəyişin və `SITE_URL=https://sizin-domen python tools/build_seo_pages.py` ilə yenidən qurun.
+- **Google Search Console:** saytı təsdiqləyin, sonra *Sitemaps* bölməsində `sitemap.xml` göndərin. İndekslənmə günlər-həftələr çəkir.
+- **Testlər:** `python -m unittest tools/test_build_seo_pages.py -v` (HTML quruluşu, linklər, sitemap, ekranlaşdırma).
+
+---
+
 ## 🇦🇿 Azərbaycan məlumat bazası
 
 ☰ Menyu → **Məlumat → Yalnız Azərbaycan** USGS məlumatı əvəzinə Azərbaycan üçün öz zəlzələ qeydlərinizi göstərir. Qeydlər [`03_Frontend/public/data/azerbaijan.json`](03_Frontend/public/data/azerbaijan.json) faylındadır, bu sadə JSON siyahısıdır. Məlumat əlavə etmək üçün faylı GitHub-da redaktə edib commit etmək kifayətdir; Render saytı özü yeniləyir, kodu dəyişmək lazım deyil.
@@ -152,7 +173,7 @@ GeoQuake/
 ├── 03_Frontend/          # React + Vite frontend (src/App.jsx, Calculator.jsx, seismo.js, App.css, CHANGELOG.md,
 │                         #   public/data/quakes/ — gündəlik yenilənən baza,
 │                         #   public/data/azerbaijan.json — Azərbaycan məlumatı)
-├── tools/                # update_quakes.py (məlumat yeniləyicisi) + oflayn testlər
+├── tools/                # update_quakes.py (məlumat yeniləyicisi), build_seo_pages.py (bələdçi səhifələr) + oflayn testlər
 ├── .github/workflows/    # update-quakes.yml (gündəlik məlumat yeniləməsi)
 ├── 04_QA/                # test ssenariləri
 └── README.md
@@ -203,7 +224,7 @@ Vite-in yazdığı ünvanı açın (adətən http://localhost:5173). Frontend-in
 
 ## 🧪 Test
 
-API və interfeys üçün əl ilə test ssenariləri [`04_QA/test_scenarios.md`](04_QA/test_scenarios.md) faylındadır. Məlumat yeniləyicisinin oflayn unit testləri var: `python -m unittest tools/test_update_quakes.py -v`. Seysmik düsturların da unit testləri var: `cd 03_Frontend && node --test src/seismo.test.js`.
+API və interfeys üçün əl ilə test ssenariləri [`04_QA/test_scenarios.md`](04_QA/test_scenarios.md) faylındadır. Məlumat yeniləyicisinin oflayn unit testləri var: `python -m unittest tools/test_update_quakes.py -v`. Bələdçi səhifə generatorunun da oflayn testləri var: `python -m unittest tools/test_build_seo_pages.py -v`. Seysmik düsturların da unit testləri var: `cd 03_Frontend && node --test src/seismo.test.js`.
 
 ## 🔒 Məxfilik
 
@@ -217,6 +238,7 @@ Sayt anonim və cookie-siz ziyarət statistikası üçün [GoatCounter](https://
 - Güclü zəlzələlər üçün ShakeMap şəkilləri və tarixi zəlzələlər qalereyası
 - Tarixi baza (2000-ci ildən M4.5+) tələb olunanda yüklənsin
 - Uzaq zəlzələlər üçün kalkulyatorda gəlmə vaxtı cədvəlləri (məsələn, IASP91)
+- Öz domeni və linkləri paylaşanda görünən Open Graph şəkli
 - Backend-in statistika və risk sinfi üçün istifadəsi
 - Azərbaycan məlumat bazasının verilənlər bazasına köçürülməsi və yükləmə səhifəsi
 - Docker (`docker-compose up --build`) və avtomatik testlər

@@ -4,6 +4,15 @@ Format: [Semantic Versioning](https://semver.org/) — `MAJOR.MINOR.PATCH`.
 The current version is shown in the app: **☰ Menu → bottom of the panel**.
 Update `APP_VERSION` in `03_Frontend/src/App.jsx` and the version badge in `README.md` with every release.
 
+## [2.2.0] — 2026-12-24
+### Added
+- Five guide pages in English and Azerbaijani (10 static HTML pages): *Recent Earthquakes Near Baku*, *Earthquake Activity in Azerbaijan*, *Seismic Activity in the Caucasus* (rebuilt every day from the dataset), *Understanding Earthquake Magnitude* and *What Causes Earthquakes?* (educational)
+- `tools/build_seo_pages.py` (with offline tests) runs in the daily workflow and also writes `sitemap.xml` and `robots.txt`
+- Search-engine markup: canonical and hreflang links, Open Graph tags, JSON-LD, favicon, a crawlable static fallback in `index.html`
+- Menu → **Guides** links to the pages in the selected language
+### Changed
+- `index.html` now has a full SEO head (the Google Search Console verification tag is kept)
+
 ## [2.1.1] — 2026-12-23
 ### Changed
 - The seismic wave calculator is now a floating panel: drag it by the title bar (or move it with the arrow keys; Shift = bigger steps) and keep using the map while it is open

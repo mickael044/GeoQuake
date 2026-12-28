@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="az">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,9 +7,43 @@
     <meta name="description" content="GeoQuake is an interactive real-time earthquake monitoring web app and seismic wave calculator using live USGS data." />
     <meta name="keywords" content="GeoQuake, earthquake monitor, seismic wave calculator, zəlzələ, seysmik kalkulyator" />
     <meta name="google-site-verification" content="6NMtSUFjX-HRPltR_9XGK5SDHjEW5jIvLf1uRgbBorM" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    <link rel="canonical" href="https://geoquake-web.onrender.com/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#0b2545" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GeoQuake" />
+    <meta property="og:title" content="GeoQuake — Real-Time Earthquake Monitor & Seismic Calculator" />
+    <meta property="og:description" content="Interactive earthquake map for any place in the world, daily-updated USGS data, and a seismic wave calculator." />
+    <meta property="og:url" content="https://geoquake-web.onrender.com/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="GeoQuake — Real-Time Earthquake Monitor & Seismic Calculator" />
+    <meta name="twitter:description" content="Interactive earthquake map for any place in the world, daily-updated USGS data, and a seismic wave calculator." />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[
+        {"@type":"WebSite","name":"GeoQuake","url":"https://geoquake-web.onrender.com/","inLanguage":["en","az"]},
+        {"@type":"WebApplication","name":"GeoQuake","url":"https://geoquake-web.onrender.com/","applicationCategory":"EducationalApplication",
+         "operatingSystem":"Any","description":"Interactive earthquake map and seismic wave calculator using USGS data.",
+         "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Mikayil Hasanov"}}]}
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Static fallback for search engines and slow connections; React replaces it as soon as the app starts. -->
+    <div id="root">
+      <main style="font-family:system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px 16px;line-height:1.5">
+        <h1 style="margin:0 0 8px;color:#0b2545">GeoQuake — Real-Time Earthquake Monitor &amp; Seismic Calculator</h1>
+        <p>Search any place in the world and see recent earthquakes around it on an interactive map. Daily-updated USGS data, depth and magnitude at a glance, and a seismic wave calculator.</p>
+        <nav aria-label="Guides">
+          <a href="/en/recent-earthquakes-near-baku/">Recent Earthquakes Near Baku</a> ·
+          <a href="/en/earthquake-activity-azerbaijan/">Earthquake Activity in Azerbaijan</a> ·
+          <a href="/en/seismic-activity-caucasus/">Seismic Activity in the Caucasus</a> ·
+          <a href="/en/understanding-earthquake-magnitude/">Understanding Earthquake Magnitude</a> ·
+          <a href="/en/what-causes-earthquakes/">What Causes Earthquakes?</a>
+        </nav>
+        <p><a href="/az/baki-yaxinligindaki-son-zelzeleler/">Azərbaycanca bələdçilər</a></p>
+        <noscript><p>Please enable JavaScript to use the interactive map.</p></noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
     <script data-goatcounter="https://geoquake.goatcounter.com/count"
             async src="//gc.zgo.at/count.js"></script>

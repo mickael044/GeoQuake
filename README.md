@@ -1,6 +1,6 @@
 # 🌍 GeoQuake
 
-![version](https://img.shields.io/badge/version-2.1.1-1d6fd8) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/data-USGS-green)
+![version](https://img.shields.io/badge/version-2.2.0-1d6fd8) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/data-USGS-green)
 
 **GeoQuake** is a full-stack web app that shows recent earthquakes around any place in the world. It collects earthquakes from the USGS Earthquake API into its own dataset that is **updated automatically every day**, filters them by distance from the location you choose (right in the browser), and draws them on an interactive map and a sortable list. Searches are instant because the data is served as static files. It opens with a **world view** of the latest strong earthquakes and can also show a separate **Azerbaijan-only dataset**.
 
@@ -24,6 +24,7 @@ The interface is available in **Azərbaycanca** and **English** (☰ Menu → Op
 - 🇦🇿 **Data source switch** (☰ Menu → Data): *World (USGS)* or *Azerbaijan only* (own dataset, see below)
 - ☰ Menu with options: time period (24 h – 1 year), minimum magnitude, map type (street / terrain / satellite), radius-circle and legend toggles — saved in your browser
 - 🧮 **Seismic wave calculator** (☰ Menu → Calculator): P / S arrival times, distance from the S–P time, wave speed, local magnitude and energy; popups also show when the P and S waves reach your selected point
+- 📚 **Guide pages** in English and Azerbaijani (earthquake activity near Baku, in Azerbaijan and in the Caucasus; magnitude; what causes earthquakes), built as static pages for search engines and readers
 - 🌐 Azerbaijani / English interface
 - 🔢 Version number shown in the menu, [changelog](03_Frontend/src/CHANGELOG.md)
 - ⚡ Instant searches for any place in the world, no server to wake up (falls back to USGS if the dataset is unavailable)
@@ -112,6 +113,26 @@ Settings (minimum magnitude, overlap, chunk size) are constants at the top of `t
 
 ---
 
+## 🔎 Guide pages and SEO
+
+The folders `03_Frontend/public/en/` and `03_Frontend/public/az/` contain 10 static HTML pages (5 topics × 2 languages). They are plain HTML, so search engines and readers get the full text without running JavaScript.
+
+| Page | Type |
+|---|---|
+| Recent Earthquakes Near Baku | live: the latest events within 250 km of Baku, monthly counts, seismic setting |
+| Earthquake Activity in Azerbaijan | live: statistics, strongest events of the last 12 months, tectonics |
+| Seismic Activity in the Caucasus | live: depth classes, strongest events, notable historical earthquakes |
+| Understanding Earthquake Magnitude | educational: Richter vs moment magnitude, energy, typical effects |
+| What Causes Earthquakes? | educational: plates, faults, depth, P and S waves, prediction |
+
+- **Generated, not hand-edited:** `tools/build_seo_pages.py` rebuilds all pages, `sitemap.xml` and `robots.txt` from the stored dataset. The daily GitHub Actions workflow runs it right after the data update. To edit a text, change the script, not the HTML files.
+- **Markup:** unique title and description, `canonical`, `hreflang` (en/az), Open Graph, JSON-LD (breadcrumbs and article), one `h1` per page, internal links between the guides and the app (☰ Menu → Guides).
+- **Site address:** the pages use `SITE_URL` (default `https://geoquake-web.onrender.com`). If you move to your own domain, change it in `.github/workflows/update-quakes.yml`, in the `canonical` / `og:url` / JSON-LD of `03_Frontend/index.html`, and rebuild with `SITE_URL=https://your-domain python tools/build_seo_pages.py`.
+- **Google Search Console:** verify the site, then submit `sitemap.xml` under *Sitemaps*. Indexing takes days to weeks.
+- **Tests:** `python -m unittest tools/test_build_seo_pages.py -v` (HTML structure, links, sitemap, escaping).
+
+---
+
 ## 🇦🇿 Azerbaijan dataset
 
 ☰ Menu → **Data → Azerbaijan only** shows your own earthquake records for Azerbaijan instead of USGS data. The records live in [`03_Frontend/public/data/azerbaijan.json`](03_Frontend/public/data/azerbaijan.json), a plain JSON array. To add data, edit that file on GitHub and commit; Render redeploys the site, no code changes needed.
@@ -176,10 +197,11 @@ GeoQuake/
 │   ├── requirements.txt
 │   └── .env.example      # DATABASE_URL example
 ├── 03_Frontend/          # React + Vite frontend
-│   ├── public/data/      # quakes/ (daily-updated dataset), azerbaijan.json + format docs
+│   ├── public/           # favicon, robots.txt, sitemap.xml, en/ and az/ guide pages (generated)
+│   │   └── data/         # quakes/ (daily-updated dataset), azerbaijan.json + format docs
 │   ├── src/              # App.jsx, Calculator.jsx, seismo.js (+ tests), App.css, main.jsx, CHANGELOG.md
 │   └── package.json
-├── tools/                # update_quakes.py (data updater) + offline tests
+├── tools/                # update_quakes.py (data updater), build_seo_pages.py (guide pages) + offline tests
 ├── .github/workflows/    # update-quakes.yml (daily data update)
 ├── 04_QA/                # test scenarios
 └── README.md
@@ -236,7 +258,7 @@ Open the address Vite prints (usually http://localhost:5173). The frontend does 
 
 ## 🧪 Testing
 
-Manual test scenarios for the API and the UI are in [`04_QA/test_scenarios.md`](04_QA/test_scenarios.md). The data updater has offline unit tests: `python -m unittest tools/test_update_quakes.py -v`. The seismic formulas have unit tests too: `cd 03_Frontend && node --test src/seismo.test.js`.
+Manual test scenarios for the API and the UI are in [`04_QA/test_scenarios.md`](04_QA/test_scenarios.md). The data updater has offline unit tests: `python -m unittest tools/test_update_quakes.py -v`. The guide-page generator has offline tests too: `python -m unittest tools/test_build_seo_pages.py -v`. The seismic formulas have unit tests too: `cd 03_Frontend && node --test src/seismo.test.js`.
 
 ## 🔒 Privacy
 
@@ -250,6 +272,7 @@ The site uses [GoatCounter](https://www.goatcounter.com/) for anonymous, cookie-
 - ShakeMap images for strong earthquakes and a gallery of landmark earthquakes
 - Historical dataset (M4.5+ since 2000) loaded on demand
 - Travel-time tables (e.g. IASP91) in the calculator for distant earthquakes
+- Own domain and an Open Graph preview image for link sharing
 - Using the backend for statistics and risk classification
 - Moving the Azerbaijan dataset into the database with an upload page
 - Docker setup (`docker-compose up --build`) and automated tests

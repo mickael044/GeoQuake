@@ -39,8 +39,16 @@ function saveOpts(o) {
 // Developerlə əlaqə (Menu → Developerlə əlaqə)
 const CONTACT_EMAIL = "mikayilhesenov2007@gmail.com";
 const LINKEDIN_URL = "https://www.linkedin.com/in/mikayil-hasanov-23b1b1385/";
+// Bələdçi səhifələr (public/{en,az}/<slug>/index.html, tools/build_seo_pages.py yaradır)
+const GUIDES = [
+  { en: ["recent-earthquakes-near-baku", "Recent Earthquakes Near Baku"], az: ["baki-yaxinligindaki-son-zelzeleler", "Bakı yaxınlığında son zəlzələlər"] },
+  { en: ["earthquake-activity-azerbaijan", "Earthquake Activity in Azerbaijan"], az: ["azerbaycanda-zelzele-fealiyyeti", "Azərbaycanda zəlzələ fəaliyyəti"] },
+  { en: ["seismic-activity-caucasus", "Seismic Activity in the Caucasus"], az: ["qafqazda-seysmik-fealiyyet", "Qafqazda seysmik fəaliyyət"] },
+  { en: ["understanding-earthquake-magnitude", "Understanding Earthquake Magnitude"], az: ["zelzele-magnitudunu-anlamaq", "Zəlzələ magnitudunu anlamaq"] },
+  { en: ["what-causes-earthquakes", "What Causes Earthquakes?"], az: ["zelzeleler-niye-bas-verir", "Zəlzələlər niyə baş verir?"] },
+];
 // Layihə versiyası (Semantic Versioning: MAJOR.MINOR.PATCH). Hər yeniləmədə burada dəyiş.
-const APP_VERSION = "2.1.1";
+const APP_VERSION = "2.2.0";
 
 // ---------- Dillər / Languages ----------
 const T = {
@@ -84,6 +92,7 @@ const T = {
     contact: "Developerlə əlaqə", contactText: "Sual, təklif və ya xəta barədə yaza bilərsiniz.",
     developer: "Developer", email: "E-poçt", linkedin: "LinkedIn",
     version: "Versiya",
+    guides: "Bələdçilər",
     arriveRow: "P / S gəlir (≈)",
     calc: {
       open: "🧮 Kalkulyator", title: "Seysmik dalğa kalkulyatoru", dragHint: "Başlıqdan tutub sürüşdürün (və ya ox düymələrindən istifadə edin)",
@@ -143,6 +152,7 @@ const T = {
     contact: "Contact the developer", contactText: "Questions, suggestions or bug reports are welcome.",
     developer: "Developer", email: "Email", linkedin: "LinkedIn",
     version: "Version",
+    guides: "Guides",
     arriveRow: "P / S arrive (≈)",
     calc: {
       open: "🧮 Calculator", title: "Seismic wave calculator", dragHint: "Drag the title bar to move the window (or use the arrow keys)",
@@ -783,6 +793,15 @@ export default function App() {
               <li>{t.srcMap}: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></li>
               <li>{t.srcSearch}: Nominatim</li>
               <li><a href="https://github.com/mickael044/GeoQuake" target="_blank" rel="noreferrer">GitHub</a></li>
+            </ul>
+
+            <h3>{t.guides}</h3>
+            <ul className="aboutl">
+              {GUIDES.map((g) => (
+                <li key={g.en[0]}>
+                  <a href={`/${opts.lang}/${g[opts.lang][0]}/`}>{g[opts.lang][1]}</a>
+                </li>
+              ))}
             </ul>
 
             <h3>{t.contact}</h3>
