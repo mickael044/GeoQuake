@@ -1,8 +1,8 @@
 {
  "version": 1,
- "updated": "2026-12-28T11:41:12Z",
+ "updated": "2026-12-29T11:11:17Z",
  "minMagnitude": 2.5,
- "count": 30567,
+ "count": 30618,
  "fields": [
   "id",
   "time",
@@ -63,7 +63,7 @@
   },
   "2026-12": {
    "file": "2026-12.json",
-   "count": 1985
+   "count": 2036
   }
  }
 }
